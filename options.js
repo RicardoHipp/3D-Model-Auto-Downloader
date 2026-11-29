@@ -12,7 +12,111 @@ function zeigeBereich(ziel) {
   for (const b of navKnoepfe) b.setAttribute('aria-current', String(b.dataset.ziel === ziel));
   document.getElementById('sec-zielordner').hidden = ziel !== 'zielordner';
   document.getElementById('sec-explorer').hidden   = ziel !== 'explorer';
+  document.getElementById('sec-pruefung').hidden   = ziel !== 'pruefung';
+  if (ziel === 'pruefung') pruefe();
 }
+
+// --- Pruefung ---------------------------------------------------------------
+// Zielordner, Websitezugriff je Plattform, Pause, Explorer. Je Punkt ein
+// Haken, ein Kreuz mit dem Weg zur Loesung, oder ein neutraler Hinweis bei
+// Freiwilligem.
+// Adressen, fuer die gerade eben der Zugriff erteilt wurde (Knopf "Zugriff
+// erlauben") - fuer die Rueckfrage, offene Seiten neu zu laden.
+let geradeErlaubt = null;
+
+const neuLadenDialog = document.getElementById('neuLadenDialog');
+let neuLadenTabs = [];
+function frageNeuLaden(tabs) {
+  neuLadenTabs = tabs;
+  document.getElementById('neuLadenText').textContent = t('chkReloadTabs', [String(tabs.length)]);
+  neuLadenDialog.showModal();
+}
+document.getElementById('neuLadenSpaeter').addEventListener('click', () => neuLadenDialog.close());
+document.getElementById('neuLadenJa').addEventListener('click', async () => {
+  for (const tab of neuLadenTabs) { try { await chrome.tabs.reload(tab.id); } catch { /* schon zu */ } }
+  neuLadenDialog.close();
+});
+
+async function pruefe() {
+  const liste = document.getElementById('pruefliste');
+  const punkte = [];
+  // knopf: optional { text, tat } - ein Knopf hinter dem Text.
+  const punkt = (art, text, knopf = null) => punkte.push({ art, text, knopf });
+
+  const ziel = await targetDirStatus();
+  if (ziel.state === 'granted') punkt('ok', t('chkTargetOk', [ziel.name]));
+  else if (ziel.state === 'prompt') punkt('fehler', t('chkTargetPrompt'));
+  else punkt('fehler', t('chkTargetNone'));
+
+  // Fehlt der Zugriff, fragt der Knopf ihn bei Chrome an - das zeigt die
+  // eigene Abfrage "Zugriff erlauben?". Klappt das nicht (der Nutzer lehnt
+  // ab, oder Chrome fragt nicht), fuehrt der Link zur Detailseite der
+  // Erweiterung, wo sich der Websitezugriff von Hand einstellen laesst.
+  const zugriff = await websiteZugriff();
+  for (const p of zugriff) {
+    punkt(p.ok ? 'ok' : 'fehler', t(p.ok ? 'chkSiteOk' : 'chkSiteMissing', [p.name]));
+  }
+  // Ein Knopf fuer alle fehlenden Plattformen zusammen - Chrome fragt ohnehin
+  // in einer Abfrage nach allen Adressen.
+  const fehlend = zugriff.filter((p) => !p.ok)
+    .flatMap((p) => PLATTFORM_ZUGRIFF.find((x) => x.name === p.name).origins);
+  if (fehlend.length) {
+    punkt('info', t('chkAllowAll'), {
+      text: t('chkAllow'),
+      tat: async () => {
+        let erteilt = false;
+        try { erteilt = await chrome.permissions.request({ origins: fehlend }); } catch { /* abgelehnt */ }
+        if (erteilt) geradeErlaubt = fehlend;
+        pruefe();
+      }
+    });
+    punkt('info', t('chkSiteManual'), {
+      text: t('chkOpenDetails'),
+      tat: () => chrome.tabs.create({ url: 'chrome://extensions/?id=' + chrome.runtime.id })
+    });
+  }
+
+  // Gerade erlaubt: Auf schon offenen Seiten der Plattformen laufen die
+  // Abfangpunkte erst nach dem Neuladen - als Rueckfrage mitten auf der
+  // Seite, ein Knopf in der Liste wurde leicht uebersehen.
+  if (geradeErlaubt) {
+    const adressen = geradeErlaubt;
+    geradeErlaubt = null;
+    let offen = [];
+    try { offen = await chrome.tabs.query({ url: adressen }); } catch { /* dann keine bekannt */ }
+    if (offen.length) frageNeuLaden(offen);
+  }
+
+  const { isPaused } = await chrome.storage.session.get('isPaused');
+  punkt(isPaused ? 'fehler' : 'ok', t(isPaused ? 'chkPaused' : 'chkActive'));
+
+  const exp = await explorerEinstellungen();
+  punkt(exp.nutzbar ? 'ok' : 'info', t(exp.nutzbar ? 'chkExplorerOk' : 'chkExplorerOff'));
+
+  await zeigeZugriffHinweis(zugriff);
+
+  liste.textContent = '';
+  for (const { art, text, knopf } of punkte) {
+    const li = document.createElement('li');
+    li.className = art;
+    const zeichen = document.createElement('span');
+    zeichen.className = 'zeichen';
+    zeichen.textContent = art === 'ok' ? '✓' : art === 'fehler' ? '✕' : '–';
+    const wort = document.createElement('span');
+    wort.className = 'pruefText';
+    wort.textContent = text;
+    if (knopf) {
+      const b = document.createElement('button');
+      b.className = 'tat pruefKnopf';
+      b.textContent = knopf.text;
+      b.addEventListener('click', knopf.tat);
+      wort.append(document.createElement('br'), b);
+    }
+    li.append(zeichen, wort);
+    liste.append(li);
+  }
+}
+document.getElementById('pruefNochmal').addEventListener('click', pruefe);
 
 for (const b of navKnoepfe) {
   b.addEventListener('click', () => zeigeBereich(b.dataset.ziel));
@@ -42,7 +146,9 @@ async function zeigeAbbruchhinweis(state) {
   // stehen bleiben, nachdem das Problem behoben wurde.
   if (!downloadGestoppt || state === 'granted') {
     if (downloadGestoppt) await chrome.storage.session.remove('downloadGestoppt');
-    gestopptEl.hidden = true;
+    // Derselbe Kasten erklaert auch fehlenden Websitezugriff - den nicht
+    // wegnehmen (siehe zeigeZugriffHinweis).
+    if (!zugriffHinweisAktiv) gestopptEl.hidden = true;
     return;
   }
 
@@ -53,10 +159,45 @@ async function zeigeAbbruchhinweis(state) {
   gestopptEl.hidden = false;
 }
 
+// Kasten oben, wenn die Seite wegen fehlenden Websitezugriffs von selbst
+// aufging (background.js, zugriffFehltGemeldet). Verschwindet, sobald der
+// Zugriff fuer die Plattform wieder da ist.
+let zugriffHinweisAktiv = false;
+// zugriffFehlt: { plattform } nach einem Download, { plattformen } beim
+// Browserstart (background.js, onStartup).
+document.getElementById('startStumm').addEventListener('click', async (e) => {
+  await chrome.storage.local.set({ zugriffStartStumm: true });
+  e.currentTarget.disabled = true;
+  e.currentTarget.textContent = t('chkStartMuted');
+});
+
+async function zeigeZugriffHinweis(zugriff) {
+  const { zugriffFehlt } = await chrome.storage.session.get('zugriffFehlt');
+  if (!zugriffFehlt) return;
+  const betroffen = zugriffFehlt.plattformen || [zugriffFehlt.plattform];
+  const fehlt = zugriff.filter((p) => !p.ok && betroffen.includes(p.name)).map((p) => p.name);
+  if (!fehlt.length) {
+    await chrome.storage.session.remove('zugriffFehlt');
+    zugriffHinweisAktiv = false;
+    gestopptEl.hidden = true;
+    document.getElementById('startStumm').hidden = true;
+    return;
+  }
+  zugriffHinweisAktiv = true;
+  const beimStart = !!zugriffFehlt.plattformen;
+  document.getElementById('startStumm').hidden = !beimStart;
+  document.getElementById('gestopptTitel').textContent = t(beimStart ? 'noAccessStartTitle' : 'stoppedAccessTitle');
+  document.getElementById('gestopptText').textContent = beimStart
+    ? t('stoppedAccessStartText', [fehlt.join(', ')])
+    : t('stoppedAccessText', [zugriffFehlt.plattform]);
+  gestopptEl.hidden = false;
+}
+
 // Greift, wenn die Seite schon offen war: openOptionsPage() holt dann nur den
 // vorhandenen Tab nach vorn, ohne ihn neu zu laden.
 chrome.storage.session.onChanged.addListener(async (aenderungen) => {
   if (aenderungen.optionenBereich?.newValue) await uebernimmGewuenschtenBereich();
+  if (aenderungen.zugriffFehlt?.newValue) zeigeBereich('pruefung');
   if (!aenderungen.downloadGestoppt?.newValue) return;
   zeigeBereich('zielordner');
   await render();

@@ -4,7 +4,26 @@ Alle nennenswerten Änderungen an dieser Erweiterung.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung an [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [1.5.0] – 2026-11-29
+
+### Hinzugefügt
+
+- **Prüfung in den Einstellungen.** Ein neuer Bereich zeigt auf einen
+  Blick, ob alles bereit ist: Zielordner, Websitezugriff je Plattform
+  (MakerWorld, Printables, Thingiverse, Cults3D), Pause und „Im Explorer
+  öffnen“. Fehlt der Zugriff auf Plattformen, erlaubt ein Knopf ihn für
+  alle auf einmal; danach bietet eine Rückfrage an, schon offene Seiten
+  neu zu laden, damit die Erweiterung dort arbeitet.
+- **Fehlender Websitezugriff wird gemeldet.** Hat man der Erweiterung den
+  Zugriff auf Websites entzogen, landeten Downloads bisher still im
+  normalen Download-Ordner. Jetzt:
+  - ein rotes „!“ am 3D-Symbol, solange Zugriff fehlt,
+  - beim Download von einer betroffenen Plattform eine Meldung, und die
+    Einstellungen öffnen sich mit Erklärung bei „Prüfung“,
+  - beim Browserstart die Prüfung als Tab und eine Benachrichtigung, die
+    stehen bleibt – abschaltbar mit „Beim Start nicht mehr anzeigen“, bis
+    der Zugriff einmal wieder erteilt war,
+  - im Popup ein Hinweis mit den betroffenen Plattformen.
 
 ### Geändert
 
@@ -26,6 +45,17 @@ die Versionierung an [Semantic Versioning](https://semver.org/lang/de/).
   während er noch durchlaufen wurde. Dabei konnten Dateien übersprungen
   werden und mit dem alten Ordner verloren gehen. Jetzt wird erst
   vollständig aufgelistet, dann verschoben.
+- **Thingiverse: Einzeldateien über den Pfeil** neben einer Datei wurden
+  nicht mehr erkannt und landeten im normalen Download-Ordner. Thingiverse
+  startet sie inzwischen anders; die Erweiterung fängt das jetzt ab.
+- **Vorschaubild fehlte**, wenn ein früherer Versuch gescheitert war oder
+  man den Modellordner gelöscht und neu heruntergeladen hatte. Ob ein Bild
+  schon da ist, entscheidet jetzt der Ordner selbst.
+- Thingiverse: Bei manchen Modellen wurde statt des Modellbilds nur
+  Thingiverses allgemeines Werbebild gespeichert. Jetzt wird dann das
+  Titelbild der Seite genommen.
+- Ohne Websitezugriff hätte die Erweiterung Thingiverse-Downloads
+  abgebrochen, statt sie normal laufen zu lassen.
 
 ## [1.4.0] – 2026-11-23
 

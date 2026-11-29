@@ -2,7 +2,7 @@
 // Erscheint sie, bricht der Code danach ab.
 console.log('=== SW GESTARTET ===');
 
-importScripts('target_dir.js');
+importScripts('target_dir.js', 'pruefung.js');
 
 // Fängt alles ab, was im Top-Level-Durchlauf unbehandelt hochkommt. Ohne das
 // stirbt der Durchlauf still und es wird kein einziger Listener registriert.
@@ -165,14 +165,17 @@ let pendingNotifications = [];
 
 // URLs die gerade von uns neu gestartet werden – verhindert Endlosschleife
 const handledUrls = new Set();
-let downloadedImageFolders = new Set();
+// Modelle, deren Vorschaubild gerade geladen wird - nur damit zwei schnelle
+// Downloads es nicht doppelt holen. Ob schon eines da ist, entscheidet ein
+// Blick in den Ordner (siehe downloadImage), nicht ein gemerkter Vermerk.
+const bildLaeuft = new Set();
 const pendingImageFolders = new Set();
 
 // --- Zustand über Service-Worker-Neustarts hinweg -------------------------
 // Chrome beendet den Worker nach 30 s Untätigkeit; der Keepalive-Alarm weckt ihn
-// zwar wieder, hält ihn aber nicht durchgehend am Leben. downloadQueue, folderMap
-// und downloadedImageFolders müssen einen Neustart also überleben, sonst landen
-// Dateien desselben Modells in verschiedenen Ordnern.
+// zwar wieder, hält ihn aber nicht durchgehend am Leben. downloadQueue und
+// folderMap müssen einen Neustart also überleben, sonst landen Dateien desselben
+// Modells in verschiedenen Ordnern.
 //
 // WICHTIG: Der Ladevorgang bekommt einen harten Timeout. Ein Storage-Aufruf, der
 // beim Worker-Start hängen bleibt, würde sonst jeden wartenden Aufrufer für immer
@@ -189,12 +192,11 @@ let statePromise = null;
 function loadState() {
   if (!statePromise) {
     statePromise = withTimeout(
-      chrome.storage.session.get(['folderMap', 'downloadQueue', 'downloadedImageFolders', 'isPaused']),
+      chrome.storage.session.get(['folderMap', 'downloadQueue', 'isPaused']),
       1500
     ).then((s) => {
       folderMap = s.folderMap || {};
       downloadQueue = s.downloadQueue || [];
-      downloadedImageFolders = new Set(s.downloadedImageFolders || []);
       isPaused = !!s.isPaused;
     }).catch((err) => {
       // Bewusst geschluckt: lieber mit leerem Zustand weiterlaufen als blockieren
@@ -210,8 +212,7 @@ function saveState() {
   saveChain = saveChain
     .then(() => chrome.storage.session.set({
       folderMap,
-      downloadQueue,
-      downloadedImageFolders: [...downloadedImageFolders]
+      downloadQueue
     }))
     .catch((err) => console.error('[State] Speichern fehlgeschlagen:', err));
 }
@@ -253,14 +254,18 @@ function setActionIcon(name) {
   });
 }
 
-function showNotification(title, message) {
+// id: optional - fuer Meldungen, die auf einen Klick reagieren sollen
+// (siehe notifications.onClicked weiter unten). bleibt: stehen lassen, bis
+// der Nutzer sie wegklickt, statt nach wenigen Sekunden auszublenden.
+function showNotification(title, message, id = '', bleibt = false) {
   try {
-    chrome.notifications.create({
+    chrome.notifications.create(id, {
       type: 'basic',
       iconUrl: 'icon128.png',
       title: title,
       message: message,
-      priority: 2
+      priority: 2,
+      requireInteraction: bleibt
     }, () => {
       if (chrome.runtime.lastError) console.error('Notification-Fehler:', chrome.runtime.lastError.message);
     });
@@ -326,6 +331,105 @@ function meldeFortschritt(tabId, daten) {
 // Dateien - ohne diese Sperre gaebe es pro Datei eine Benachrichtigung und
 // einen Sprung in die Einstellungen.
 let gestopptGemeldet = 0;
+
+// Meldet fehlenden Websitezugriff fuer eine Plattform (Namen wie in
+// PLATTFORM_ZUGRIFF, pruefung.js) und oeffnet die Einstellungen bei
+// "Pruefung". Gibt true zurueck, wenn der Zugriff fehlt. Hoechstens alle 15 s
+// eine Meldung - bei einem Archiv mit vielen Dateien sonst eine je Datei.
+let zugriffGemeldet = 0;
+
+// --- Fehlender Websitezugriff: Zeichen am Symbol, Meldung beim Start -------
+//
+// Ohne Websitezugriff verraet Chrome der Erweiterung nicht einmal, welche
+// Seite ein Tab zeigt - beim Aufrufen einer Plattform laesst sich also
+// nichts melden. Deshalb: ein rotes "!" am Symbol, solange der Zugriff fuer
+// eine Plattform fehlt (Chrome meldet jede Aenderung), und beim Browserstart
+// einmal eine Benachrichtigung. Ein Klick darauf oeffnet die Einstellungen
+// bei "Pruefung".
+const ZUGRIFF_MELDUNG = 'zugriff-fehlt';
+
+async function zeigeZugriffsZeichen() {
+  try {
+    const fehlt = await fehlenderZugriff();
+    await chrome.action.setBadgeText({ text: fehlt.length ? '!' : '' });
+    // Ist der Zugriff wieder da, verfaellt "Beim Start nicht mehr anzeigen" -
+    // geht er spaeter erneut verloren, soll wieder erinnert werden.
+    if (!fehlt.length) await chrome.storage.local.remove('zugriffStartStumm');
+    if (fehlt.length) {
+      await chrome.action.setBadgeBackgroundColor({ color: '#e5484d' });
+      await chrome.action.setTitle({ title: chrome.i18n.getMessage('noAccessBadge', [fehlt.join(', ')]) });
+    } else {
+      await chrome.action.setTitle({ title: chrome.i18n.getMessage('appName') });
+    }
+    return fehlt;
+  } catch (err) {
+    console.error('[Zugriff] Zeichen:', err);
+    return [];
+  }
+}
+
+zeigeZugriffsZeichen();
+chrome.permissions.onAdded.addListener(() => zeigeZugriffsZeichen());
+chrome.permissions.onRemoved.addListener(() => zeigeZugriffsZeichen());
+
+// Beim Start beides: die Benachrichtigung, die stehen bleibt - und, weil
+// Windows Benachrichtigungen unterdruecken kann, die Einstellungen bei
+// "Pruefung" als Tab vorn, mit Erklaerung oben (zugriffFehlt). Wer den
+// Zugriff absichtlich eingeschraenkt hat, schaltet das dort mit "Beim Start
+// nicht mehr anzeigen" ab (zugriffStartStumm); das "!" am Symbol bleibt.
+chrome.runtime.onStartup.addListener(async () => {
+  const fehlt = await zeigeZugriffsZeichen();
+  if (!fehlt.length) return;
+  const { zugriffStartStumm } = await chrome.storage.local.get('zugriffStartStumm');
+  if (zugriffStartStumm) return;
+  showNotification(
+    chrome.i18n.getMessage('noAccessStartTitle'),
+    chrome.i18n.getMessage('noAccessStartMessage', [fehlt.join(', ')]),
+    ZUGRIFF_MELDUNG,
+    true
+  );
+  await chrome.storage.session.set({ optionenBereich: 'pruefung', zugriffFehlt: { plattformen: fehlt } });
+  chrome.tabs.create({ url: chrome.runtime.getURL('options.html'), active: true });
+});
+
+chrome.notifications.onClicked.addListener(async (id) => {
+  if (id !== ZUGRIFF_MELDUNG) return;
+  chrome.notifications.clear(id);
+  await chrome.storage.session.set({ optionenBereich: 'pruefung' });
+  chrome.runtime.openOptionsPage();
+});
+
+// Von welcher Plattform kommt ein Download? Nach Referrer und Adresse, auch
+// bei blob:-Adressen (die tragen den Host der Seite). Namen wie in
+// PLATTFORM_ZUGRIFF (pruefung.js).
+function plattformDesDownloads(item) {
+  const s = [item.referrer, item.url, item.finalUrl].filter(Boolean).join(' ');
+  if (/makerworld\.com|bblmw\.com/.test(s)) return 'MakerWorld';
+  if (/printables\.com/.test(s)) return 'Printables';
+  if (/thingiverse\.com/.test(s)) return 'Thingiverse';
+  if (/cults3d\.com/.test(s)) return 'Cults3D';
+  return null;
+}
+async function zugriffFehltGemeldet(plattform) {
+  const eintrag = PLATTFORM_ZUGRIFF.find((p) => p.name === plattform);
+  if (!eintrag) return false;
+  let ok = true;
+  try { ok = await chrome.permissions.contains({ origins: eintrag.origins }); } catch { /* dann annehmen: ok */ }
+  if (ok) return false;
+  if (Date.now() - zugriffGemeldet > 15000) {
+    zugriffGemeldet = Date.now();
+    showNotification(
+      chrome.i18n.getMessage('noAccessTitle', [plattform]),
+      chrome.i18n.getMessage('noAccessMessage'),
+      ZUGRIFF_MELDUNG
+    );
+    // Grund hinterlegen: Die Einstellungen erklaeren damit oben, warum sie
+    // von selbst aufgegangen sind (wie beim fehlenden Zielordner).
+    await chrome.storage.session.set({ optionenBereich: 'pruefung', zugriffFehlt: { plattform } });
+    chrome.runtime.openOptionsPage();
+  }
+  return true;
+}
 
 // Ohne nutzbaren Zielordner laedt die Erweiterung bewusst nichts herunter -
 // auch nicht ersatzweise in den Downloads-Ordner. Genau das Durcheinander
@@ -598,31 +702,45 @@ async function schreibeInfo(folderName, angaben) {
 // hintereinander. Die Erweiterung wird ja gerade installiert, damit nicht mehr
 // gefragt wird. Chromes Dialog fuer den urspruenglichen Download der Webseite
 // bleibt davon unberuehrt, den koennen wir nicht unterdruecken.
-async function downloadImage(imageUrl, folderName) {
-  if (DEBUG) console.log('[IMG]', folderName.substring(0, 40), '| url:', !!imageUrl, '| bereitsGeladen:', downloadedImageFolders.has(folderName));
-  if (!imageUrl || downloadedImageFolders.has(folderName)) return;
-  downloadedImageFolders.add(folderName);
-  saveState();
-  handledUrls.add(imageUrl);
-  let ext = 'jpg';
-  try {
-    const pathname = new URL(imageUrl).pathname.toLowerCase();
-    if (pathname.endsWith('.png')) ext = 'png';
-    else if (pathname.endsWith('.webp')) ext = 'webp';
-    else if (pathname.endsWith('.gif')) ext = 'gif';
-  } catch {}
-  if (await tryWriteToTarget(imageUrl, `${folderName}/preview.${ext}`)) {
-    handledUrls.delete(imageUrl);
-    return;
+// Ein Vorschaubild je Modell. Ob es schon eines gibt, sagt der Ordner selbst:
+// Laedt man mehrere Dateien eines Modells einzeln, kommt das Bild nur einmal;
+// hat man den Ordner geloescht oder das Bild entfernt, kommt es wieder.
+// Frueher stand das in einem Vermerk je Ordnername - der blieb nach einem
+// gescheiterten Versuch oder einem geloeschten Ordner stehen, und das Bild
+// fehlte (beobachtet 29.11.2026).
+async function hatVorschau(folderName) {
+  for (const ext of ['jpg', 'png', 'webp', 'gif']) {
+    if (await targetFileExists(`${folderName}/preview.${ext}`)) return true;
   }
-  chrome.downloads.download({
-    url: imageUrl,
-    filename: `STL_Downloads/${folderName}/preview.${ext}`,
-    conflictAction: 'uniquify',
-    saveAs: false
-  }, () => {
+  return false;
+}
+
+async function downloadImage(imageUrl, folderName) {
+  if (!imageUrl || bildLaeuft.has(folderName)) return;
+  bildLaeuft.add(folderName);
+  try {
+    const schonDa = await hatVorschau(folderName);
+    if (DEBUG) console.log('[IMG]', folderName.substring(0, 40), '| schon da:', schonDa);
+    if (schonDa) return;
+    let ext = 'jpg';
+    try {
+      const pathname = new URL(imageUrl).pathname.toLowerCase();
+      if (pathname.endsWith('.png')) ext = 'png';
+      else if (pathname.endsWith('.webp')) ext = 'webp';
+      else if (pathname.endsWith('.gif')) ext = 'gif';
+    } catch {}
+    handledUrls.add(imageUrl);
+    if (await tryWriteToTarget(imageUrl, `${folderName}/preview.${ext}`)) return;
+    await new Promise((fertig) => chrome.downloads.download({
+      url: imageUrl,
+      filename: `STL_Downloads/${folderName}/preview.${ext}`,
+      conflictAction: 'uniquify',
+      saveAs: false
+    }, () => fertig()));
+  } finally {
     handledUrls.delete(imageUrl);
-  });
+    bildLaeuft.delete(folderName);
+  }
 }
 
 async function setupOffscreenDocument() {
@@ -653,7 +771,9 @@ async function setupOffscreenDocument() {
 
 // Verarbeitet einen Download, den ein Content-Script abgefangen hat, bevor der
 // Browser ihn starten konnte - fuer Thingiverse, Printables und MakerWorld.
-async function handleInterceptedDownload(cdnUrl, imageUrl, tab, source) {
+// dateiname: optional, wenn die Adresse ihn nicht traegt (Thingiverse
+// download:<nr> - der Name steht dort im download-Attribut des Links).
+async function handleInterceptedDownload(cdnUrl, imageUrl, tab, source, dateiname = '') {
   await loadState();
   if (isPaused) return;
   // Gilt fuer alle drei Plattformen. Thingiverse lief hier frueher vorbei und
@@ -687,10 +807,10 @@ async function handleInterceptedDownload(cdnUrl, imageUrl, tab, source) {
     schreibeInfo(finalFolderName, { titel: modelName, quelle: source, adresse: folderKey, beschreibung }));
 
   const urlWithoutQuery = cdnUrl.split('?')[0];
-  const rawFileName = urlWithoutQuery.split('/').pop();
+  const rawFileName = dateiname || urlWithoutQuery.split('/').pop();
   const cleanFileName = (() => { try { return decodeURIComponent(rawFileName); } catch { return rawFileName; } })();
   const urlPath = urlWithoutQuery.toLowerCase();
-  if (urlPath.endsWith('.zip')) {
+  if (urlPath.endsWith('.zip') || cleanFileName.toLowerCase().endsWith('.zip')) {
     if (downloadQueue.some(item => item.url === cdnUrl)) { if (DEBUG) console.log('[DL] SKIP zip duplikat'); return; }
     downloadQueue.push({ url: cdnUrl, folderName: finalFolderName, imageUrl, source, tabId: tab?.id });
     saveState();
@@ -726,15 +846,21 @@ async function handleInterceptedDownload(cdnUrl, imageUrl, tab, source) {
     }
     if (imageUrl) {
       downloadImage(imageUrl, finalFolderName);
-    } else if (tab?.id && !downloadedImageFolders.has(finalFolderName) && !pendingImageFolders.has(finalFolderName)) {
+    } else if (tab?.id && !pendingImageFolders.has(finalFolderName)) {
       pendingImageFolders.add(finalFolderName);
       setTimeout(async () => {
         pendingImageFolders.delete(finalFolderName);
-        if (downloadedImageFolders.has(finalFolderName)) return;
         try {
+          // Wie getOgImage in content_main.js: Thingiverses allgemeines
+          // Werbebild ueberspringen und dann das erste Karussellbild nehmen.
           const results = await chrome.scripting.executeScript({
             target: { tabId: tab.id },
-            func: () => document.querySelector('meta[property="og:image"], meta[name="og:image"]')?.content || null
+            func: () => {
+              const og = document.querySelector('meta[property="og:image"], meta[name="og:image"]')?.content || null;
+              if (og && !/ThingiverseOpenGraph/i.test(og)) return og;
+              const titel = document.querySelector('img[alt^="Carousel image"]');
+              return titel?.currentSrc || titel?.src || null;
+            }
           });
           const img = results?.[0]?.result;
           if (img) downloadImage(img, finalFolderName);
@@ -764,7 +890,18 @@ function processQueue() {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'thingiverseIntercept') {
     if (DEBUG) console.log('[TV] intercept:', message.url.split('/').pop(), '| imageUrl:', !!message.imageUrl);
-    handleInterceptedDownload(message.url, message.imageUrl || null, sender.tab, 'Thingiverse');
+    // Wie bei MakerWorld/Printables: Pausiert heisst Haende weg - die Seite
+    // laedt dann selbst. Sonst uebernehmen wir (auch ohne Zielordner: dann
+    // stoppt handleInterceptedDownload mit Hinweis, statt dass die Datei im
+    // Download-Ordner landet).
+    (async () => {
+      await loadState();
+      if (isPaused) { sendResponse({ ok: false }); return; }
+      handleInterceptedDownload(message.url, message.imageUrl || null, sender.tab, 'Thingiverse',
+                                message.dateiname || '');
+      sendResponse({ ok: true });
+    })();
+    return true;
   }
   // Von content_dl_* abgefangener Download auf Printables oder MakerWorld.
   // Die Bestaetigung ist Teil der Absicherung: Bleibt sie aus, startet die
@@ -874,6 +1011,13 @@ chrome.downloads.onCreated.addListener(async (downloadItem) => {
   }
   // Eigene resumed Downloads erkannt am Pfad (Fallback)
   if ((downloadItem.filename || '').includes('STL_Downloads')) return;
+
+  // Kein Websitezugriff auf die Plattform: melden und den Download nicht
+  // anfassen. Muss vor allem anderen stehen - unten werden blob:-Downloads
+  // uebergangen und die von Thingiverse sogar abgebrochen, weil wir die Datei
+  // angeblich schon selbst laden. Ohne Zugriff stimmt das nicht.
+  const plattform = plattformDesDownloads(downloadItem);
+  if (plattform && await zugriffFehltGemeldet(plattform)) return;
   // Thingiverse Blob-Downloads canceln – wir laden bereits von der CDN-URL
   if (downloadItem.url?.startsWith('blob:https://www.thingiverse.com/')) {
     chrome.downloads.cancel(downloadItem.id);

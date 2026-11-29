@@ -501,8 +501,162 @@
     "message": "Pfad von Hand eintragen",
     "description": "Explorer integration: button that opens the manual path section."
   },
+  "navCheck": {
+    "message": "Prüfung",
+    "description": "Options menu: section that checks whether everything is set up."
+  },
+  "chkIntro": {
+    "message": "Hier prüft die Erweiterung, ob alles bereit ist, damit deine Downloads automatisch einsortiert werden.",
+    "description": "Options, check section: intro."
+  },
+  "chkAgain": {
+    "message": "Erneut prüfen",
+    "description": "Options, check section: button."
+  },
+  "chkTargetOk": {
+    "message": "Zielordner „$NAME$“ ist freigegeben.",
+    "description": "Options, check: target folder fine.",
+    "placeholders": {
+      "name": { "content": "$1", "example": "STL_Downloads" }
+    }
+  },
+  "chkTargetPrompt": {
+    "message": "Die Freigabe für den Zielordner ist abgelaufen – unter „Zielordner“ auf „Berechtigung erneuern“ klicken. Bis dahin werden Downloads gestoppt.",
+    "description": "Options, check: permission expired."
+  },
+  "chkTargetNone": {
+    "message": "Kein Zielordner gewählt – unter „Zielordner“ einen wählen. Bis dahin werden Downloads gestoppt.",
+    "description": "Options, check: no target folder."
+  },
+  "chkSiteOk": {
+    "message": "Zugriff auf $SITE$",
+    "description": "Options, check: site access granted.",
+    "placeholders": {
+      "site": { "content": "$1", "example": "Printables" }
+    }
+  },
+  "chkSiteMissing": {
+    "message": "Kein Zugriff auf $SITE$ – Downloads von dort werden nicht einsortiert.",
+    "description": "Options, check: site access withheld by the user.",
+    "placeholders": {
+      "site": { "content": "$1", "example": "Printables" }
+    }
+  },
+  "chkActive": {
+    "message": "Die Erweiterung ist aktiv.",
+    "description": "Options, check: not paused."
+  },
+  "chkPaused": {
+    "message": "Die Erweiterung ist pausiert – Downloads laufen normal über den Browser, bis du sie im Popup wieder einschaltest oder Chrome neu startest.",
+    "description": "Options, check: paused."
+  },
+  "chkExplorerOk": {
+    "message": "„Im Explorer öffnen“ ist eingerichtet.",
+    "description": "Options, check: explorer integration set up."
+  },
+  "chkExplorerOff": {
+    "message": "„Im Explorer öffnen“ ist nicht eingerichtet – freiwillig, siehe „Ordner im Explorer öffnen“.",
+    "description": "Options, check: explorer integration not set up (optional)."
+  },
+  "popupNoSiteAccess": {
+    "message": "Keine Erlaubnis für die Website $SITES$ – Downloads von dort werden nicht einsortiert. Klicken für Details.",
+    "description": "Popup: site access missing for some platforms.",
+    "placeholders": {
+      "sites": { "content": "$1", "example": "Printables, Cults3D" }
+    }
+  },
+  "noAccessTitle": {
+    "message": "Kein Zugriff auf $SITE$",
+    "description": "Notification title: a download came from a platform the extension has no site access to.",
+    "placeholders": {
+      "site": { "content": "$1", "example": "Printables" }
+    }
+  },
+  "noAccessMessage": {
+    "message": "Der Download wurde nicht einsortiert und liegt im normalen Download-Ordner. Die Einstellungen zeigen, wie du den Zugriff erlaubst.",
+    "description": "Notification text for missing site access."
+  },
+  "chkAllow": {
+    "message": "Zugriff erlauben",
+    "description": "Options, check: button that asks Chrome for site access."
+  },
+  "chkAllowAll": {
+    "message": "Fehlt der Zugriff, lässt er sich hier für alle Plattformen auf einmal erlauben – Chrome fragt dann einmal nach.",
+    "description": "Options, check: line above the single allow button."
+  },
+  "chkReloadTabs": {
+    "message": "Die Erweiterung darf jetzt auf den Plattformen arbeiten. $COUNT$ schon offene Seite(n) müssen dafür neu geladen werden – sonst werden Downloads dort erst nach dem nächsten Neuladen einsortiert.",
+    "description": "Options, check: after granting site access, open platform tabs need a reload.",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "chkReloadButton": {
+    "message": "Offene Seiten neu laden",
+    "description": "Options, check: button reloading the open platform tabs."
+  },
+  "chkReloadTitle": {
+    "message": "Zugriff erteilt",
+    "description": "Options, dialog after granting site access: title."
+  },
+  "chkReloadLater": {
+    "message": "Später",
+    "description": "Options, dialog after granting site access: dismiss button."
+  },
+  "chkSiteManual": {
+    "message": "Erscheint beim Erlauben keine Abfrage von Chrome, lässt sich der Zugriff auch von Hand einstellen: auf der Detailseite der Erweiterung unter „Websitezugriff“ den Schalter „Automatisch Zugriff auf die folgenden Websites gewähren“ einschalten.",
+    "description": "Options, check: hint to set site access by hand."
+  },
+  "chkOpenDetails": {
+    "message": "Detailseite öffnen",
+    "description": "Options, check: button opening the extension details page."
+  },
   "expManualSummary": {
     "message": "Pfad stattdessen von Hand eintragen"
+  },
+  "stoppedAccessTitle": {
+    "message": "Download nicht einsortiert",
+    "description": "Options page banner title: opened because of missing site access."
+  },
+  "stoppedAccessText": {
+    "message": "Diese Seite ist von selbst aufgegangen, weil die Erweiterung keine Erlaubnis für die Website $SITE$ hat. Der Download liegt deshalb im normalen Download-Ordner. Klick unten auf „Zugriff erlauben“ und lade die Datei danach noch einmal herunter.",
+    "description": "Options page banner text for missing site access.",
+    "placeholders": {
+      "site": { "content": "$1", "example": "Printables" }
+    }
+  },
+  "noAccessBadge": {
+    "message": "3D Model Downloader & Organizer – keine Erlaubnis für $SITES$",
+    "description": "Toolbar tooltip while site access is missing.",
+    "placeholders": {
+      "sites": { "content": "$1", "example": "Printables, Cults3D" }
+    }
+  },
+  "noAccessStartTitle": {
+    "message": "Fehlende Erlaubnis für Websites",
+    "description": "Notification title at browser start: site access missing."
+  },
+  "noAccessStartMessage": {
+    "message": "Keine Erlaubnis für $SITES$ – Downloads von dort werden nicht einsortiert. Klicken, um es zu beheben.",
+    "description": "Notification text at browser start: site access missing.",
+    "placeholders": {
+      "sites": { "content": "$1", "example": "Printables, Cults3D" }
+    }
+  },
+  "stoppedAccessStartText": {
+    "message": "Diese Seite ist beim Start von Chrome aufgegangen, weil die Erweiterung keine Erlaubnis für $SITES$ hat. Downloads von dort werden nicht einsortiert. Klick unten auf „Zugriff erlauben“.",
+    "description": "Options page banner when opened at browser start because site access is missing.",
+    "placeholders": {
+      "sites": { "content": "$1", "example": "Printables, Cults3D" }
+    }
+  },
+  "chkStartMute": {
+    "message": "Beim Start nicht mehr anzeigen",
+    "description": "Options banner at startup: button to stop the startup reminder."
+  },
+  "chkStartMuted": {
+    "message": "Wird beim Start nicht mehr angezeigt – bis der Zugriff einmal wieder erteilt war.",
+    "description": "Options banner: confirmation after muting the startup reminder."
   },
   "stoppedTitle": {
     "message": "Der Download wurde angehalten"

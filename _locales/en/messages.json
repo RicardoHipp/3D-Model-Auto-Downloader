@@ -501,8 +501,162 @@
     "message": "Enter path by hand",
     "description": "Explorer integration: button that opens the manual path section."
   },
+  "navCheck": {
+    "message": "Check",
+    "description": "Options menu: section that checks whether everything is set up."
+  },
+  "chkIntro": {
+    "message": "Here the extension checks whether everything is ready for your downloads to be sorted automatically.",
+    "description": "Options, check section: intro."
+  },
+  "chkAgain": {
+    "message": "Check again",
+    "description": "Options, check section: button."
+  },
+  "chkTargetOk": {
+    "message": "Target folder “$NAME$” is shared.",
+    "description": "Options, check: target folder fine.",
+    "placeholders": {
+      "name": { "content": "$1", "example": "STL_Downloads" }
+    }
+  },
+  "chkTargetPrompt": {
+    "message": "Access to the target folder has expired – under “Target folder”, click “Renew permission”. Until then, downloads are stopped.",
+    "description": "Options, check: permission expired."
+  },
+  "chkTargetNone": {
+    "message": "No target folder chosen – pick one under “Target folder”. Until then, downloads are stopped.",
+    "description": "Options, check: no target folder."
+  },
+  "chkSiteOk": {
+    "message": "Access to $SITE$",
+    "description": "Options, check: site access granted.",
+    "placeholders": {
+      "site": { "content": "$1", "example": "Printables" }
+    }
+  },
+  "chkSiteMissing": {
+    "message": "No access to $SITE$ – downloads from there are not sorted.",
+    "description": "Options, check: site access withheld by the user.",
+    "placeholders": {
+      "site": { "content": "$1", "example": "Printables" }
+    }
+  },
+  "chkActive": {
+    "message": "The extension is active.",
+    "description": "Options, check: not paused."
+  },
+  "chkPaused": {
+    "message": "The extension is paused – downloads go through the browser as usual until you switch it back on in the popup or restart Chrome.",
+    "description": "Options, check: paused."
+  },
+  "chkExplorerOk": {
+    "message": "“Open in Explorer” is set up.",
+    "description": "Options, check: explorer integration set up."
+  },
+  "chkExplorerOff": {
+    "message": "“Open in Explorer” is not set up – optional, see “Open folder in Explorer”.",
+    "description": "Options, check: explorer integration not set up (optional)."
+  },
+  "popupNoSiteAccess": {
+    "message": "No permission for the site $SITES$ – downloads from there are not sorted. Click for details.",
+    "description": "Popup: site access missing for some platforms.",
+    "placeholders": {
+      "sites": { "content": "$1", "example": "Printables, Cults3D" }
+    }
+  },
+  "noAccessTitle": {
+    "message": "No access to $SITE$",
+    "description": "Notification title: a download came from a platform the extension has no site access to.",
+    "placeholders": {
+      "site": { "content": "$1", "example": "Printables" }
+    }
+  },
+  "noAccessMessage": {
+    "message": "The download was not sorted and is in your normal downloads folder. The settings show how to allow access.",
+    "description": "Notification text for missing site access."
+  },
+  "chkAllow": {
+    "message": "Allow access",
+    "description": "Options, check: button that asks Chrome for site access."
+  },
+  "chkAllowAll": {
+    "message": "If access is missing, you can allow it here for all platforms at once – Chrome will ask once.",
+    "description": "Options, check: line above the single allow button."
+  },
+  "chkReloadTabs": {
+    "message": "The extension may now work on the platforms. $COUNT$ already open page(s) need to be reloaded for that – otherwise downloads there are only sorted after the next reload.",
+    "description": "Options, check: after granting site access, open platform tabs need a reload.",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
+  },
+  "chkReloadButton": {
+    "message": "Reload open pages",
+    "description": "Options, check: button reloading the open platform tabs."
+  },
+  "chkReloadTitle": {
+    "message": "Access granted",
+    "description": "Options, dialog after granting site access: title."
+  },
+  "chkReloadLater": {
+    "message": "Later",
+    "description": "Options, dialog after granting site access: dismiss button."
+  },
+  "chkSiteManual": {
+    "message": "If Chrome shows no prompt when allowing, you can also set access by hand: on the extension’s details page under “Site access”, switch on “Automatically allow access on the following sites”.",
+    "description": "Options, check: hint to set site access by hand."
+  },
+  "chkOpenDetails": {
+    "message": "Open details page",
+    "description": "Options, check: button opening the extension details page."
+  },
   "expManualSummary": {
     "message": "Enter the path by hand instead"
+  },
+  "stoppedAccessTitle": {
+    "message": "Download not sorted",
+    "description": "Options page banner title: opened because of missing site access."
+  },
+  "stoppedAccessText": {
+    "message": "This page opened by itself because the extension has no permission for the site $SITE$. The download is therefore in your normal downloads folder. Click “Allow access” below, then download the file again.",
+    "description": "Options page banner text for missing site access.",
+    "placeholders": {
+      "site": { "content": "$1", "example": "Printables" }
+    }
+  },
+  "noAccessBadge": {
+    "message": "3D Model Downloader & Organizer – no permission for $SITES$",
+    "description": "Toolbar tooltip while site access is missing.",
+    "placeholders": {
+      "sites": { "content": "$1", "example": "Printables, Cults3D" }
+    }
+  },
+  "noAccessStartTitle": {
+    "message": "Missing site permission",
+    "description": "Notification title at browser start: site access missing."
+  },
+  "noAccessStartMessage": {
+    "message": "No permission for $SITES$ – downloads from there are not sorted. Click to fix.",
+    "description": "Notification text at browser start: site access missing.",
+    "placeholders": {
+      "sites": { "content": "$1", "example": "Printables, Cults3D" }
+    }
+  },
+  "stoppedAccessStartText": {
+    "message": "This page opened when Chrome started because the extension has no permission for $SITES$. Downloads from there are not sorted. Click “Allow access” below.",
+    "description": "Options page banner when opened at browser start because site access is missing.",
+    "placeholders": {
+      "sites": { "content": "$1", "example": "Printables, Cults3D" }
+    }
+  },
+  "chkStartMute": {
+    "message": "Don’t show at startup",
+    "description": "Options banner at startup: button to stop the startup reminder."
+  },
+  "chkStartMuted": {
+    "message": "Won’t show at startup any more – until access has been granted again.",
+    "description": "Options banner: confirmation after muting the startup reminder."
   },
   "stoppedTitle": {
     "message": "The download was stopped"

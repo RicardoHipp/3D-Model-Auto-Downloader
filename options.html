@@ -41,6 +41,7 @@
   }
   .meldung h2 { font-size: 14px; margin: .1rem 0 .3rem; color: #fde047; }
   .meldung p { font-size: 13px; margin: 0; color: #e8e0c4; }
+  .meldung .tat { margin: .7rem 0 0; }
 
   .kopf {
     border-bottom: 1px solid rgba(255, 255, 255, .07);
@@ -96,6 +97,24 @@
   .state.granted { color: #a6e3a1; }
   .state.prompt  { color: #fde047; }
   .state.none    { color: #a6adc8; }
+  /* Pruefung: je Punkt ein Zeichen und der Text, Hinweise darunter. */
+  .pruefliste { list-style: none; padding: 0; margin: 1rem 0; }
+  .pruefliste li { display: flex; gap: .6rem; align-items: flex-start; font-size: 13px; margin-bottom: .7rem; }
+  .pruefliste .zeichen { flex: 0 0 1.2rem; font-weight: 700; text-align: center; }
+  .pruefliste .ok .zeichen { color: #a6e3a1; }
+  .pruefliste .fehler .zeichen { color: #f38ba8; }
+  .pruefliste .info .zeichen { color: #a6adc8; }
+  .pruefliste .fehler .pruefText { color: #f5c2c7; }
+  .pruefliste .pruefKnopf { margin: .45rem 0 0; padding: 5px 12px; font-size: 12px; }
+  /* Rueckfrage nach erteiltem Zugriff: offene Seiten neu laden? */
+  dialog.neuLaden {
+    background: #181825; color: #cdd6f4; border: 1px solid rgba(255, 255, 255, .1);
+    padding: 1.3rem 1.4rem 1.1rem; max-width: 26rem; width: calc(100% - 2rem);
+  }
+  dialog.neuLaden::backdrop { background: rgba(0, 0, 0, .6); }
+  dialog.neuLaden h3 { margin: 0 0 .5rem; color: #a6e3a1; }
+  dialog.neuLaden p { margin: 0; color: #a6adc8; font-size: 13px; line-height: 1.5; }
+  dialog.neuLaden .fuss { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.2rem; }
 
   button.tat {
     font: inherit; font-size: 13px; font-weight: 500;
@@ -240,6 +259,7 @@
     <div>
       <h2 id="gestopptTitel"></h2>
       <p id="gestopptText"></p>
+      <button class="tat" id="startStumm" hidden data-i18n="chkStartMute">Beim Start nicht mehr anzeigen</button>
     </div>
   </div>
 </div>
@@ -249,6 +269,7 @@
   <nav>
     <button type="button" data-ziel="zielordner" aria-current="true" data-i18n="navTarget">Zielordner</button>
     <button type="button" data-ziel="explorer" data-i18n="navExplorer">Ordner im Explorer öffnen</button>
+    <button type="button" data-ziel="pruefung" data-i18n="navCheck">Prüfung</button>
   </nav>
 
   <div>
@@ -279,6 +300,16 @@
     </section>
 
     <!-- ===== Explorer ===== -->
+    <!-- ===== Pruefung ===== -->
+    <section id="sec-pruefung" hidden>
+      <h2 data-i18n="navCheck">Prüfung</h2>
+      <div class="card">
+        <p data-i18n="chkIntro">Hier prüft die Erweiterung, ob alles bereit ist, damit deine Downloads automatisch einsortiert werden.</p>
+        <ul class="pruefliste" id="pruefliste"></ul>
+        <button class="tat" id="pruefNochmal" data-i18n="chkAgain">Erneut prüfen</button>
+      </div>
+    </section>
+
     <section id="sec-explorer" hidden>
       <h2 data-i18n="navExplorer">Ordner im Explorer öffnen</h2>
 
@@ -360,7 +391,17 @@
   </div>
 </div>
 
+<dialog class="neuLaden" id="neuLadenDialog">
+  <h3 data-i18n="chkReloadTitle">Zugriff erteilt</h3>
+  <p id="neuLadenText"></p>
+  <div class="fuss">
+    <button class="tat" id="neuLadenSpaeter" data-i18n="chkReloadLater">Später</button>
+    <button class="tat primary" id="neuLadenJa" data-i18n="chkReloadButton">Offene Seiten neu laden</button>
+  </div>
+</dialog>
+
 <script src="target_dir.js"></script>
+<script src="pruefung.js"></script>
 <script src="explorer_link.js"></script>
 <script src="explorer_setup.js"></script>
 <script src="options.js"></script>

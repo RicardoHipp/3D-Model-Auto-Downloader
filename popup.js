@@ -4,7 +4,7 @@ const pauseHint = document.getElementById('pauseHint');
 const debugToggle = document.getElementById('debugToggle');
 const debugHint   = document.getElementById('debugHint');
 
-const t = (key) => chrome.i18n.getMessage(key);
+const t = (key, subs) => chrome.i18n.getMessage(key, subs);
 
 // Statische Texte sofort uebersetzen - die im HTML stehenden deutschen Texte
 // sind nur Fallback, falls getMessage nichts liefert.
@@ -59,6 +59,23 @@ document.getElementById('openLibrary').addEventListener('click', () => {
 });
 
 optionenBtn.addEventListener('click', () => chrome.runtime.openOptionsPage());
+
+// Fehlt der Zugriff auf eine Plattform, sagt das Popup es gleich - ein Klick
+// fuehrt in die Einstellungen zur Pruefung.
+(async () => {
+  try {
+    const fehlt = await fehlenderZugriff();
+    if (!fehlt.length) return;
+    const warn = document.getElementById('zugriffWarn');
+    warn.textContent = t('popupNoSiteAccess', [fehlt.join(', ')]);
+    warn.style.cursor = 'pointer';
+    warn.addEventListener('click', async () => {
+      await chrome.storage.session.set({ optionenBereich: 'pruefung' });
+      chrome.runtime.openOptionsPage();
+    });
+    warn.hidden = false;
+  } catch { /* unbekannt - dann keine Warnung behaupten */ }
+})();
 
 // Ohne Zielordner laedt die Erweiterung nichts herunter, bei abgelaufener
 // Freigabe genauso - beides muss das Popup sagen, sonst sucht der Nutzer den

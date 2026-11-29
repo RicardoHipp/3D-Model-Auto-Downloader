@@ -3,9 +3,17 @@
   const origOpen = XMLHttpRequest.prototype.open;
   const origSend = XMLHttpRequest.prototype.send;
 
+  // Vorschaubild des Modells. Meist das og:image der Seite - bei manchen
+  // Modellen ist das aber nur Thingiverses allgemeines Werbebild
+  // (ThingiverseOpenGraph.webp, beobachtet 29.11.2026). Dann das erste Bild
+  // des Karussells, das ist das Titelbild. Ist auch das noch nicht geladen:
+  // null - der Service Worker versucht es kurz darauf noch einmal.
   function getOgImage() {
     try {
-      return document.querySelector('meta[property="og:image"], meta[name="og:image"]')?.content || null;
+      const og = document.querySelector('meta[property="og:image"], meta[name="og:image"]')?.content || null;
+      if (og && !/ThingiverseOpenGraph/i.test(og)) return og;
+      const titel = document.querySelector('img[alt^="Carousel image"]');
+      return titel?.currentSrc || titel?.src || null;
     } catch { return null; }
   }
 
@@ -42,6 +50,44 @@
   XMLHttpRequest.prototype.send = function () {
     tryInterceptCdnUrl(this.__tvUrl || '');
     return origSend.apply(this, arguments);
+  };
+
+  // Einzelne Datei ueber den Pfeil neben dem Objekt (Stand 29.11.2026): Die
+  // Seite fragt erst per XHR thingiverse.com/download:<nr> an - das scheitert
+  // im Browser an der Weiterleitung auf das CDN, der Haken oben greift also
+  // nicht mehr. Danach klickt sie einen Link auf genau diese Adresse, mit dem
+  // Dateinamen im download-Attribut. Diesen Klick fangen wir ab wie bei
+  // MakerWorld und Printables (content_dl_main.js): Die Erweiterung holt die
+  // Datei selbst, ihr folgt sie der Weiterleitung ohne Sperre. Bestaetigt die
+  // Erweiterung nicht rechtzeitig, laeuft der Klick doch normal.
+  const DOWNLOAD_LINK = /^https:\/\/www\.thingiverse\.com\/download:\d+/i;
+  const ACK_TIMEOUT_MS = 3000;
+  const origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    const href = this.href || '';
+    if (!DOWNLOAD_LINK.test(href)) return origClick.apply(this, arguments);
+    const anchor = this;
+    const id = 'tv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    let entschieden = false;
+    const fallback = setTimeout(() => {
+      if (entschieden) return;
+      entschieden = true;
+      window.removeEventListener('message', onAck);
+      console.warn('[3D Model Downloader & Organizer] Keine Rückmeldung der Erweiterung – '
+                 + 'der Download läuft normal über den Browser.', href);
+      origClick.call(anchor);
+    }, ACK_TIMEOUT_MS);
+    function onAck(ev) {
+      if (ev.source !== window || !ev.data || ev.data.__tvAck !== id || entschieden) return;
+      entschieden = true;
+      clearTimeout(fallback);
+      window.removeEventListener('message', onAck);
+      // ok: false heisst "Pause" - dann laeuft der Download wie ohne uns.
+      if (!ev.data.ok) origClick.call(anchor);
+    }
+    window.addEventListener('message', onAck);
+    window.postMessage({ __tvDownload: true, id, url: href, dateiname: this.download || '',
+                         imageUrl: getOgImage() }, '*');
   };
 
   const origFetch = window.fetch;
