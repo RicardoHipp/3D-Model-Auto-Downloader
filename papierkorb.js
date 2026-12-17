@@ -59,14 +59,69 @@ async function schreibeInhalt(ordner, name, inhalt) {
   await strom.close();
 }
 
-// Eine Datei umhaengen; wo move() nicht geht, kopieren und loeschen.
-async function verschiebeDatei(handle, vonOrdner, name, nachOrdner, neuerName) {
-  if (typeof FileSystemFileHandle.prototype.move === 'function') {
-    try { await handle.move(nachOrdner, neuerName); return; } catch { /* dann kopieren */ }
+// Zu lange Pfade: Windows laesst Chrome hoechstens 260 Zeichen. Der
+// Papierkorb verlaengert jeden Pfad ("_Trash_\", "_deleted-<Datum>").
+// Beobachtet 17.12.2026: Eine PDF von Printables mit 124 Zeichen Namen lag
+// mit 240 Zeichen im Modell, im Papierkorb waeren es 267 geworden - Chrome
+// meldet das als NotFoundError, und das Verschieben blieb bei 32 / 33 stehen.
+// Wie lang der Pfad bis zum Zielordner ist, verraet Chrome nicht. Deshalb:
+// erst der volle Name, und wenn der scheitert, schrittweise kuerzere.
+const KURZ_STUFEN = [60, 30, 12];
+
+// "Anfang~k3f9.pdf": Das Kennzeichen kommt aus dem vollen Namen. Zwei lange
+// Namen mit gleichem Anfang (Teil A / Teil B) wuerden sonst gekuerzt gleich
+// heissen - und bei mehreren gleichzeitigen Vorgaengen einander ueberschreiben.
+function kuerzereNamen(name) {
+  const punkt = name.lastIndexOf('.');
+  const endung = punkt > 0 && name.length - punkt <= 10 ? name.slice(punkt) : '';
+  const basis = name.slice(0, name.length - endung.length);
+  let h = 0;
+  for (const c of name) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0;
+  const kennung = h.toString(36).slice(0, 5);
+  return KURZ_STUFEN.filter((n) => basis.length > n)
+    .map((n) => basis.slice(0, n).trimEnd() + '~' + kennung + endung);
+}
+
+// Ordner anlegen, notfalls unter gekuerztem Namen.
+async function ordnerAnlegen(eltern, name) {
+  let fehler;
+  for (const versuch of [name, ...kuerzereNamen(name)]) {
+    try { return await eltern.getDirectoryHandle(versuch, { create: true }); } catch (f) { fehler = f; }
   }
-  const strom = await (await nachOrdner.getFileHandle(neuerName, { create: true })).createWritable();
-  await (await handle.getFile()).stream().pipeTo(strom);
-  await vonOrdner.removeEntry(name);
+  throw fehler;
+}
+
+// Eine Datei nach nachOrdner bringen: umhaengen, sonst kopieren - und wenn
+// beides am Namen scheitert, unter gekuerztem Namen. Die Quelle bleibt beim
+// Kopieren liegen (der Aufrufer raeumt sie weg). Gibt den Namen zurueck,
+// unter dem die Datei jetzt liegt.
+async function legeAb(handle, nachOrdner, wunsch) {
+  const kannUmhaengen = typeof FileSystemFileHandle.prototype.move === 'function';
+  let fehler;
+  for (const name of [wunsch, ...kuerzereNamen(wunsch)]) {
+    if (kannUmhaengen) {
+      try { await handle.move(nachOrdner, name); return name; } catch { /* dann kopieren */ }
+    }
+    try {
+      const strom = await (await nachOrdner.getFileHandle(name, { create: true })).createWritable();
+      await (await handle.getFile()).stream().pipeTo(strom);
+      return name;
+    } catch (f) { fehler = f; }
+  }
+  throw fehler;
+}
+
+// Eine Datei umhaengen; wo move() nicht geht, kopieren und loeschen. Gibt
+// den Namen zurueck, unter dem sie jetzt liegt (gekuerzt, wenn noetig).
+async function verschiebeDatei(handle, vonOrdner, name, nachOrdner, neuerName) {
+  const genommen = await legeAb(handle, nachOrdner, neuerName);
+  // Nach einem Umhaengen ist die Quelle schon weg, nach Kopieren nicht.
+  try {
+    await vonOrdner.removeEntry(name);
+  } catch (f) {
+    if (f?.name !== 'NotFoundError') throw f;
+  }
+  return genommen;
 }
 
 // Ordner lassen sich nicht verschieben (gemessen 23.11.2026: move() auf einem
@@ -89,7 +144,7 @@ async function verschiebe(vonEltern, name, nachEltern, neuerName, melde = null) 
   const sammle = async (von, nach) => {
     for await (const [kind, eintrag] of von.entries()) {
       if (eintrag.kind === 'directory') {
-        await sammle(eintrag, await nach.getDirectoryHandle(kind, { create: true }));
+        await sammle(eintrag, await ordnerAnlegen(nach, kind));
       } else {
         liste.push([kind, eintrag, nach]);
       }
@@ -101,20 +156,13 @@ async function verschiebe(vonEltern, name, nachEltern, neuerName, melde = null) 
   // auf Chrome selbst (Messwerte bei GLEICHZEITIG). Scheitert das Umhaengen
   // einer Datei, wird nur diese kopiert - die naechste versucht es wieder
   // mit Umhaengen.
-  const kannUmhaengen = typeof FileSystemFileHandle.prototype.move === 'function';
+  // Zu lange Namen kuerzt legeAb (siehe dort).
   let naechste = 0, erledigt = 0;
   melde?.(0, liste.length);
   const arbeiter = async () => {
     while (naechste < liste.length) {
       const [kind, eintrag, nach] = liste[naechste++];
-      let fertig = false;
-      if (kannUmhaengen) {
-        try { await eintrag.move(nach, kind); fertig = true; } catch { /* dann kopieren */ }
-      }
-      if (!fertig) {
-        const strom = await (await nach.getFileHandle(kind, { create: true })).createWritable();
-        await (await eintrag.getFile()).stream().pipeTo(strom);
-      }
+      await legeAb(eintrag, nach, kind);
       melde?.(++erledigt, liste.length);
     }
   };
@@ -148,15 +196,22 @@ async function dateiInPapierkorb(wurzel, modell, pfad, handle, eltern, vorschau)
   const kennung = await freierName(ablage, Date.now().toString(36));
   const ordner = await ablage.getDirectoryHandle(kennung, { create: true });
   const name = pfad.split('/').pop();
+  let abgelegt = name;
   try {
     await schreibeInhalt(ordner, EINTRAG, JSON.stringify({ modell, pfad, geloescht: new Date().toISOString() }));
     if (vorschau) await schreibeInhalt(ordner, VORSCHAU, vorschau);
     const fach = await ordner.getDirectoryHandle(DATEI_FACH, { create: true });
-    await verschiebeDatei(handle, eltern, name, fach, name);
+    abgelegt = await verschiebeDatei(handle, eltern, name, fach, name);
   } catch (fehler) {
     // Halb angelegt nicht liegen lassen - die Datei ist dann noch am alten Ort.
     try { await ablage.removeEntry(kennung, { recursive: true }); } catch { /* egal */ }
     throw fehler;
+  }
+  // Gekuerzt abgelegt (zu langer Pfad): den Ablagenamen vermerken, damit sie
+  // beim Zurueckholen ihren alten Namen wiederbekommt. Bewusst ausserhalb des
+  // Aufraeumens oben - die Datei liegt jetzt hier und darf nicht mit weg.
+  if (abgelegt !== name) {
+    await schreibeInhalt(ordner, EINTRAG, JSON.stringify({ modell, pfad, ablage: abgelegt, geloescht: new Date().toISOString() }));
   }
 }
 
@@ -175,7 +230,7 @@ async function geloeschteDateien(wurzel) {
     try {
       const angaben = JSON.parse(await (await (await ordner.getFileHandle(EINTRAG)).getFile()).text());
       const name = angaben.pfad.split('/').pop();
-      const datei = await (await (await ordner.getDirectoryHandle(DATEI_FACH)).getFileHandle(name)).getFile();
+      const datei = await (await (await ordner.getDirectoryHandle(DATEI_FACH)).getFileHandle(angaben.ablage || name)).getFile();
       let vorschau = null;
       try { vorschau = await (await ordner.getFileHandle(VORSCHAU)).getFile(); } catch { /* keine */ }
       raus.push({ kennung, ...angaben, name, groesse: datei.size, vorschau });
@@ -189,14 +244,14 @@ async function geloeschteDateien(wurzel) {
 async function dateiAusPapierkorb(wurzel, kennung) {
   const ablage = await (await wurzel.getDirectoryHandle(PAPIERKORB_ORDNER)).getDirectoryHandle(DATEIEN_ORDNER);
   const ordner = await ablage.getDirectoryHandle(kennung);
-  const { modell, pfad } = JSON.parse(await (await (await ordner.getFileHandle(EINTRAG)).getFile()).text());
+  const { modell, pfad, ablage: abgelegt } = JSON.parse(await (await (await ordner.getFileHandle(EINTRAG)).getFile()).text());
   const teile = pfad.split('/');
   const name = teile.pop();
   let ziel = await wurzel.getDirectoryHandle(modell, { create: true });
   for (const t of teile) ziel = await ziel.getDirectoryHandle(t, { create: true });
   const fach = await ordner.getDirectoryHandle(DATEI_FACH);
-  const neuerName = await freieDatei(ziel, name);
-  await verschiebeDatei(await fach.getFileHandle(name), fach, name, ziel, neuerName);
+  const imFach = abgelegt || name;
+  const neuerName = await verschiebeDatei(await fach.getFileHandle(imFach), fach, imFach, ziel, await freieDatei(ziel, name));
   await ablage.removeEntry(kennung, { recursive: true });
   return [...teile, neuerName].join('/');
 }

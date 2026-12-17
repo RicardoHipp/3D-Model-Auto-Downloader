@@ -30,8 +30,30 @@
     } catch { return null; }
   }
 
+  // "Im Bambu Studio öffnen" (MakerWorld, Stand 14.12.2026): Die Seite klickt
+  // einen Link bambustudio://open?file=<Adresse der 3MF>. Die Adresse ist
+  // dieselbe signierte Download-Adresse wie beim normalen Herunterladen,
+  // mit dem Dateinamen im Parameter name. Wir laden die Datei zusaetzlich in
+  // den Modellordner - und lassen den Klick laufen, Bambu Studio oeffnet
+  // sich also wie gewohnt.
+  const STUDIO_LINK = /^(bambustudio|bambustudioopen|orcaslicer):/i;
+  function auchHerunterladen(href) {
+    try {
+      const datei = new URL(href).searchParams.get('file') || '';
+      if (!DOWNLOAD_HOSTS.test(datei)) return;
+      let dateiname = '';
+      try { dateiname = new URL(datei).searchParams.get('name') || ''; } catch { /* ohne Namen */ }
+      window.postMessage({ __dlIntercept: true, id: 'studio-' + Date.now(), url: datei, dateiname,
+                           imageUrl: getOgImage(), ausStudio: true }, '*');
+    } catch { /* Link nicht lesbar - dann nur Bambu Studio */ }
+  }
+
   HTMLAnchorElement.prototype.click = function () {
     const href = this.href || '';
+    if (STUDIO_LINK.test(href)) {
+      auchHerunterladen(href);
+      return origClick.apply(this, arguments);
+    }
     if (!DOWNLOAD_HOSTS.test(href)) return origClick.apply(this, arguments);
 
     const anchor = this;

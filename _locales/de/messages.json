@@ -419,6 +419,10 @@
     "message": "Dafür fehlt noch der Pfad deines Zielordners.",
     "description": "Explorer integration."
   },
+  "libExpCopyPath": {
+    "message": "Öffne den Ordner im Explorer, indem du diesen Pfad oben in die Adresszeile einfügst. Direkt öffnen lässt er sich mit dem eingerichteten Skript –",
+    "description": "Model page: explorer script not set up, path shown for copying; followed by the settings link."
+  },
   "libExpNoScript": {
     "message": "Das Skript zum Öffnen des Explorers ist nicht eingerichtet. Die Anleitung dazu steht in den Einstellungen.",
     "description": "Explorer integration."
@@ -500,6 +504,18 @@
   "expAlreadyButton": {
     "message": "Pfad von Hand eintragen",
     "description": "Explorer integration: button that opens the manual path section."
+  },
+  "navDownloads": {
+    "message": "Downloads",
+    "description": "Options menu: download behaviour section."
+  },
+  "optStudioLabel": {
+    "message": "Bei „Im Bambu Studio öffnen“ auch herunterladen",
+    "description": "Options, downloads: switch for also downloading on Open in Bambu Studio."
+  },
+  "optStudioNote": {
+    "message": "Öffnest du auf MakerWorld ein Modell direkt in Bambu Studio, legt die Erweiterung die 3MF-Datei zusätzlich in deinem Zielordner ab – wie bei einem normalen Download. Ausgeschaltet öffnet sich nur Bambu Studio.",
+    "description": "Options, downloads: explanation of the Bambu Studio switch."
   },
   "navCheck": {
     "message": "Prüfung",
@@ -610,6 +626,22 @@
   "chkOpenDetails": {
     "message": "Detailseite öffnen",
     "description": "Options, check: button opening the extension details page."
+  },
+  "expOptionalTitle": {
+    "message": "Freiwillig – nur für einen einzigen Knopf",
+    "description": "Explorer setup: reassurance box that the setup is optional."
+  },
+  "expOptionalText": {
+    "message": "Alles andere – Downloads, Einsortieren, „Meine Modelle“, die 3D-Vorschau – funktioniert ganz ohne diese Dateien. Sie sind nur dafür da, dass „Im Explorer öffnen“ den Ordner direkt aufmacht.",
+    "description": "Explorer setup: reassurance box that the setup is optional."
+  },
+  "expOptionalPath": {
+    "message": "Willst du nichts herunterladen oder ausführen, trag nur den Pfad deines Zielordners von Hand ein. Dann zeigt „Im Explorer öffnen“ den vollständigen Pfad des Modellordners mit einem Knopf zum Kopieren – im Explorer oben in die Adresszeile einfügen, Enter, fertig.",
+    "description": "Explorer setup: reassurance box that the setup is optional."
+  },
+  "expOptionalButton": {
+    "message": "Nur den Pfad eintragen",
+    "description": "Explorer setup: reassurance box that the setup is optional."
   },
   "expManualSummary": {
     "message": "Pfad stattdessen von Hand eintragen"
@@ -780,6 +812,14 @@
   },
   "bannerFailed": {
     "message": "Download fehlgeschlagen"
+  },
+  "bannerUnpacking": {
+    "message": "Entpacken",
+    "description": "Banner: steht beim Entpacken vor dem Zaehler, z. B. Entpacken · 3 / 50"
+  },
+  "bannerChecking": {
+    "message": "Wird geprüft …",
+    "description": "Banner: Chrome prueft die fertig geladene Datei, bevor entpackt wird"
   },
   "vbsHeader": {
     "message": "Öffnet einen Ordner im Windows-Explorer und meldet auf Anfrage seinen\nvollständigen Pfad zurück.\nWird von Windows aufgerufen, wenn eine Adresse mit stldl: angeklickt wird.\nGehört zur Chrome-Erweiterung \"3D Model Downloader & Organizer\".\n\nLegt bei Problemen die Datei open-folder.log daneben – dort steht, was\ngenau angekommen ist. Läuft alles glatt, wird nichts geschrieben."

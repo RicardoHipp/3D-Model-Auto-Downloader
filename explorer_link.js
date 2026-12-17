@@ -40,12 +40,25 @@ const EXP_HILFSDATEIEN = [EXP_LEBENSZEICHEN, EXP_FRAGE, EXP_ANTWORT];
 // erkennen wir ein älteres Skript, statt den Nutzer rätseln zu lassen.
 const EXP_SKRIPT_VERSION = 4;
 
-const EXP_KEYS = { pfad: 'explorerPath' };
+const EXP_KEYS = { pfad: 'explorerPath', skriptOk: 'explorerSkriptOk' };
 
+// skriptOk: Hat das Skript schon einmal geantwortet?
+//   true  - ja, stldl: aufrufen
+//   false - nein, oder der Pfad wurde von Hand eingetragen und noch nicht
+//           getestet: stldl: NICHT aufrufen. Ohne eingerichtetes Skript
+//           gehoert das Schema niemandem, und Windows fragt dann "Holen Sie
+//           sich eine App, um diesen stldl-Link zu oeffnen" - stattdessen
+//           zeigt die Seite gleich den Pfad zum Kopieren.
+//   undefined - unbekannt (eingerichtet vor dieser Fassung): einmal
+//           versuchen, das Ergebnis merken.
 async function explorerEinstellungen() {
-  const d = await chrome.storage.local.get([EXP_KEYS.pfad]);
+  const d = await chrome.storage.local.get([EXP_KEYS.pfad, EXP_KEYS.skriptOk]);
   const pfad = (d[EXP_KEYS.pfad] || '').trim().replace(/[\\/]+$/, '');
-  return { pfad, nutzbar: !!pfad };
+  return { pfad, nutzbar: !!pfad, skriptOk: d[EXP_KEYS.skriptOk] };
+}
+
+async function explorerSkriptMerken(ok) {
+  await chrome.storage.local.set({ [EXP_KEYS.skriptOk]: !!ok });
 }
 
 async function explorerPfadSetzen(pfad) {
@@ -124,8 +137,10 @@ async function explorerOeffnenUndPruefen(url, ordnerHandle, maxWartenMs = 2500) 
       inhalt = await expLies(ordnerHandle, EXP_LEBENSZEICHEN);
     } catch { continue; /* noch nicht da, weiter warten */ }
     await expWegraeumen(ordnerHandle, [EXP_LEBENSZEICHEN]);
+    await explorerSkriptMerken(true);
     return { ok: true, version: expVersion(inhalt.split(/\r?\n/)[0]) };
   }
+  await explorerSkriptMerken(false);
   return { ok: false, version: 0 };
 }
 
@@ -174,6 +189,7 @@ async function explorerAufAntwortWarten(ordnerHandle, signal = null, maxWartenMs
       version: expVersion(zeilen[0]),
       pfad: zeilen.slice(1).join('').trim()
     };
+    await explorerSkriptMerken(true);
     break;
   }
 

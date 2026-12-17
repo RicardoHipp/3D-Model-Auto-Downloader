@@ -4,6 +4,65 @@ Alle nennenswerten Änderungen an dieser Erweiterung.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung an [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.6.0] – 2026-12-17
+
+### Hinzugefügt
+
+- **„Im Bambu Studio öffnen“ lädt mit.** Öffnet man auf MakerWorld ein
+  Modell direkt in Bambu Studio, legt die Erweiterung die 3MF-Datei
+  zusätzlich wie gewohnt im Modellordner ab – mit richtigem Dateinamen,
+  Vorschaubild und info.txt. Bambu Studio öffnet sich trotzdem. Das klappt
+  auch, wenn man MakerWorlds Zwischenfenster mit „Nicht mehr anzeigen“
+  abgeschaltet hat.
+- Neuer Bereich **„Downloads“** in den Einstellungen: Dort lässt sich das
+  Mitladen bei „Im Bambu Studio öffnen“ abschalten (ab Werk an).
+- **Sehr große Archive.** Zip-Dateien über 512 MB (etwa ein Printables-
+  Modell mit 6,7 GB) werden nicht mehr im Arbeitsspeicher gehalten, sondern
+  über die Platte entpackt: erst als Zwischendatei in den Modellordner,
+  dann Datei für Datei an ihren Platz. Auch Archive über 4 GB (Zip64)
+  gehen. Vorübergehend braucht das Platz für Archiv und entpackten Inhalt.
+- **Abgerissene Downloads laden weiter.** Bricht die Verbindung mitten im
+  Archiv ab, setzt die Erweiterung an der Abbruchstelle wieder an (bis zu
+  fünf Versuche), statt von vorn zu beginnen.
+- **Mehr im Fortschrittsband:** beim Laden Größe und Geschwindigkeit
+  („5,6 / 6,7 GB · 23,4 MB/s“), danach „Wird geprüft …“, solange Chrome
+  die fertige Datei durchsieht, und beim Entpacken „Entpacken · 3 / 50“.
+
+### Behoben
+
+- **Großer Download brach ab, wenn der Hintergrund der Erweiterung
+  einschlief.** Chrome legt ihn nach 30 Sekunden schlafen; beim Aufwachen
+  wurde das laufende Entpacken mit geschlossen. Jetzt läuft es weiter.
+  Ein zweiter Klick auf denselben Download während er läuft wird
+  ignoriert, Reste abgebrochener Läufe werden beim nächsten Mal entfernt.
+- **„In den Papierkorb“ blieb bei sehr langen Dateinamen hängen**
+  („Wird verschoben … 32 / 33“, Fehler „could not be found“). Windows
+  erlaubt Chrome höchstens 260 Zeichen Pfad, und der Papierkorb macht jeden
+  Pfad länger. Zu lange Namen werden dort jetzt gekürzt; eine einzeln
+  gelöschte Datei bekommt beim Zurückholen ihren alten Namen wieder.
+
+### Geändert
+
+- **Entpacken etwa doppelt so schnell:** Vier Dateien werden gleichzeitig
+  entpackt (gemessen 62 → 124 MB/s).
+- **Kürzere Namen beim Download:** Dateinamen höchstens 80, Ordnernamen
+  höchstens 100 Zeichen. Gekürzte Namen behalten Anfang und Endung und
+  bekommen ein kurzes Kennzeichen („…-ready-to-print-r~fgi6p.pdf“), damit
+  zwei ähnliche Namen nicht zusammenfallen. So bleibt Platz für den
+  Papierkorb.
+
+- **„Ordner im Explorer öffnen“ wirkt weniger abschreckend.** Ganz oben
+  steht jetzt deutlich, dass die Einrichtung freiwillig ist und nur für
+  diesen einen Knopf gebraucht wird. Wer keine Dateien herunterladen oder
+  ausführen will, trägt nur den Pfad seines Zielordners ein – dann zeigt
+  „Im Explorer öffnen“ den Pfad des Modellordners zum Kopieren.
+- **Keine Windows-Meldung „Holen Sie sich eine App, um diesen stldl-Link
+  zu öffnen“ mehr**, wenn das Explorer-Skript nicht eingerichtet ist. Die
+  Erweiterung merkt sich, ob das Skript schon einmal geantwortet hat; ohne
+  Antwort zeigt „Im Explorer öffnen“ gleich den Pfad zum Kopieren. Wer den
+  Pfad schon vor dieser Version hinterlegt hat, sieht die Meldung
+  höchstens noch einmal.
+
 ## [1.5.0] – 2026-11-29
 
 ### Hinzugefügt

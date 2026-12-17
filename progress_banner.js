@@ -114,11 +114,24 @@
       hide(4200);
       return;
     }
+    // Geladen, aber Chrome prueft die Datei noch komplett durch, bevor sie
+    // freigegeben wird - bei 6,7 GB rund eine halbe Minute. Ohne Hinweis sieht
+    // das wie ein haengender Download bei 100 % aus.
+    if (p.state === 'pruefen') {
+      barEl.style.width = '100%';
+      pctEl.textContent = chrome.i18n.getMessage('bannerChecking');
+      hide(120000);
+      return;
+    }
     // Ohne Content-Length kennt niemand die Gesamtgröße – dann zeigt der
     // Balken Bewegung statt einer erfundenen Prozentzahl.
     if (typeof p.percent === 'number') {
       barEl.style.width = Math.max(2, Math.min(100, p.percent)) + '%';
       pctEl.textContent = p.text || (Math.round(p.percent) + ' %');
+      // Sonst sieht man beim Entpacken nur "3 / 50" und weiss nicht, wovon.
+      if (p.state === 'entpacken') {
+        pctEl.textContent = chrome.i18n.getMessage('bannerUnpacking') + ' · ' + pctEl.textContent;
+      }
     } else {
       barEl.classList.add('unbekannt');
       pctEl.textContent = p.text || '';

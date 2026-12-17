@@ -419,6 +419,10 @@
     "message": "The path of your target folder is still missing.",
     "description": "Explorer integration."
   },
+  "libExpCopyPath": {
+    "message": "Open the folder in Explorer by pasting this path into its address bar. To open it directly, set up the script –",
+    "description": "Model page: explorer script not set up, path shown for copying; followed by the settings link."
+  },
   "libExpNoScript": {
     "message": "The script for opening Explorer is not set up. You can find the instructions in the settings.",
     "description": "Explorer integration."
@@ -500,6 +504,18 @@
   "expAlreadyButton": {
     "message": "Enter path by hand",
     "description": "Explorer integration: button that opens the manual path section."
+  },
+  "navDownloads": {
+    "message": "Downloads",
+    "description": "Options menu: download behaviour section."
+  },
+  "optStudioLabel": {
+    "message": "Also download when using “Open in Bambu Studio”",
+    "description": "Options, downloads: switch for also downloading on Open in Bambu Studio."
+  },
+  "optStudioNote": {
+    "message": "When you open a model on MakerWorld directly in Bambu Studio, the extension also saves the 3MF file to your target folder – just like a normal download. Switched off, only Bambu Studio opens.",
+    "description": "Options, downloads: explanation of the Bambu Studio switch."
   },
   "navCheck": {
     "message": "Check",
@@ -610,6 +626,22 @@
   "chkOpenDetails": {
     "message": "Open details page",
     "description": "Options, check: button opening the extension details page."
+  },
+  "expOptionalTitle": {
+    "message": "Optional – only for a single button",
+    "description": "Explorer setup: reassurance box that the setup is optional."
+  },
+  "expOptionalText": {
+    "message": "Everything else – downloads, sorting, “My models”, the 3D preview – works without these files. They are only there so that “Open in Explorer” opens the folder directly.",
+    "description": "Explorer setup: reassurance box that the setup is optional."
+  },
+  "expOptionalPath": {
+    "message": "If you don’t want to download or run anything, just enter the path of your target folder by hand. “Open in Explorer” then shows the full path of the model folder with a copy button – paste it into Explorer’s address bar, press Enter, done.",
+    "description": "Explorer setup: reassurance box that the setup is optional."
+  },
+  "expOptionalButton": {
+    "message": "Only enter the path",
+    "description": "Explorer setup: reassurance box that the setup is optional."
   },
   "expManualSummary": {
     "message": "Enter the path by hand instead"
@@ -780,6 +812,14 @@
   },
   "bannerFailed": {
     "message": "Download failed"
+  },
+  "bannerUnpacking": {
+    "message": "Unpacking",
+    "description": "Banner: steht beim Entpacken vor dem Zaehler, z. B. Entpacken · 3 / 50"
+  },
+  "bannerChecking": {
+    "message": "Checking …",
+    "description": "Banner: Chrome prueft die fertig geladene Datei, bevor entpackt wird"
   },
   "vbsHeader": {
     "message": "Opens a folder in Windows Explorer and, when asked, reports its full\npath back.\nWindows runs this script when an address starting with stldl: is clicked.\nPart of the Chrome extension \"3D Model Downloader & Organizer\".\n\nIf something goes wrong it writes open-folder.log next to itself – that\nfile says what actually arrived. When all goes well, nothing is written."

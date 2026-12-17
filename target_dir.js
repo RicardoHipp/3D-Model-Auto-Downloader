@@ -140,7 +140,7 @@ async function zielordnerSchreiber() {
     }
     return ordner.get(pfad);
   };
-  return async (relativePath, data) => {
+  const schreibe = async (relativePath, data) => {
     const parts = relativePath.split('/').filter(Boolean);
     const fileName = parts.pop();
     if (!fileName) return false;
@@ -150,6 +150,9 @@ async function zielordnerSchreiber() {
     await writable.close();
     return true;
   };
+  // Fuer grosse Archive (zip_strom.js), die Dateien als Datenstrom schreiben.
+  schreibe.ordnerFuer = ordnerFuer;
+  return schreibe;
 }
 
 // Gibt es die Datei im Zielordner schon? Wird gebraucht, um nichts zu

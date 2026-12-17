@@ -164,6 +164,13 @@
     background: rgba(249, 226, 175, .07); border: 1px solid rgba(249, 226, 175, .25);
   }
   .zulassen strong { color: #f9e2af; }
+  /* Freiwillig: beruhigt, bevor die Anleitung mit Skripten kommt. */
+  .freiwillig {
+    margin: .8rem 0 1rem; padding: .7rem .9rem; border-radius: 8px;
+    background: rgba(166, 227, 161, .07); border: 1px solid rgba(166, 227, 161, .35);
+  }
+  .freiwillig strong { color: #a6e3a1; font-size: 14px; }
+  .freiwillig p { margin: .4rem 0 .6rem; }
   /* Schon eingerichtet: der kurze Weg ohne neue Dateien. */
   .schonEingerichtet {
     margin: .8rem 0 1rem; padding: .6rem .8rem; border-radius: 8px;
@@ -269,6 +276,7 @@
   <nav>
     <button type="button" data-ziel="zielordner" aria-current="true" data-i18n="navTarget">Zielordner</button>
     <button type="button" data-ziel="explorer" data-i18n="navExplorer">Ordner im Explorer öffnen</button>
+    <button type="button" data-ziel="downloads" data-i18n="navDownloads">Downloads</button>
     <button type="button" data-ziel="pruefung" data-i18n="navCheck">Prüfung</button>
   </nav>
 
@@ -300,6 +308,18 @@
     </section>
 
     <!-- ===== Explorer ===== -->
+    <!-- ===== Downloads ===== -->
+    <section id="sec-downloads" hidden>
+      <h2 data-i18n="navDownloads">Downloads</h2>
+      <div class="card">
+        <label class="schalter">
+          <input type="checkbox" id="studioMitladen">
+          <span data-i18n="optStudioLabel">Bei „Im Bambu Studio öffnen“ auch herunterladen</span>
+        </label>
+        <p class="note" data-i18n="optStudioNote">Öffnest du auf MakerWorld ein Modell direkt in Bambu Studio, legt die Erweiterung die 3MF-Datei zusätzlich in deinem Zielordner ab – wie bei einem normalen Download. Ausgeschaltet öffnet sich nur Bambu Studio.</p>
+      </div>
+    </section>
+
     <!-- ===== Pruefung ===== -->
     <section id="sec-pruefung" hidden>
       <h2 data-i18n="navCheck">Prüfung</h2>
@@ -315,6 +335,12 @@
 
       <div class="card">
         <p data-i18n="expIntro">In „Meine Modelle“ hat jedes Modell einen Knopf, der seinen Ordner im Windows-Explorer öffnet. Dafür sind zwei kleine Dateien nötig – die beiden Schritte unten richten sie ein. Das Ganze ist freiwillig: Lässt du es weg, funktioniert alles andere unverändert weiter, nur dieser eine Knopf bleibt dann ohne Wirkung.</p>
+        <div class="freiwillig">
+          <strong data-i18n="expOptionalTitle">Freiwillig – nur für einen einzigen Knopf</strong>
+          <p data-i18n="expOptionalText">Alles andere – Downloads, Einsortieren, „Meine Modelle“, die 3D-Vorschau – funktioniert ganz ohne diese Dateien. Sie sind nur dafür da, dass „Im Explorer öffnen“ den Ordner direkt aufmacht.</p>
+          <p data-i18n="expOptionalPath">Willst du nichts herunterladen oder ausführen, trag nur den Pfad deines Zielordners von Hand ein. Dann zeigt „Im Explorer öffnen“ den vollständigen Pfad des Modellordners mit einem Knopf zum Kopieren – im Explorer oben in die Adresszeile einfügen, Enter, fertig.</p>
+          <button class="tat" id="expNurPfad" data-i18n="expOptionalButton">Nur den Pfad eintragen</button>
+        </div>
         <p class="wichtig" data-i18n="expImportant">Wichtig: Bitte lies die Schritte unten vollständig und genau durch, bevor du loslegst – besonders den Hinweis zu „Zulassen“ in Schritt 2.</p>
         <p class="note" data-i18n="expOwnIntro">Zwei kleine Dateien, die wir hier erzeugen. Beide stehen unten im Klartext – du siehst also genau, was auf deinem Rechner landet. Das ist der Unterschied zu einem fertigen Programm, bei dem du dem Hersteller vertrauen musst.</p>
 

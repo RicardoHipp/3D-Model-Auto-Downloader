@@ -2367,19 +2367,25 @@ explorerEl.addEventListener('click', async () => {
     zeigeHinweis(t('libExpNoPath'));
     return;
   }
-  explorerEl.disabled = true;
-  explorerEl.textContent = t('libExpOpening');
   // Ist gerade eine Datei in einem Unterordner gewaehlt, diesen Unterordner
   // oeffnen - sonst den Modellordner.
   const tiefer = gezeigteDatei ? gezeigteDatei.pfad.split('/').slice(0, -1).join('/') : '';
   const unter = (IM_KORB ? PAPIERKORB + '/' : '') + ORDNER + (tiefer ? '/' + tiefer : '');
+  const vollerPfad = exp.pfad.replace(/[\\/]+$/, '') + '\\' + unter.replace(/\//g, '\\');
+  // Hat das Skript nie geantwortet, stldl: gar nicht erst aufrufen - sonst
+  // fragt Windows nach einer App fuer diesen Link. Gleich den Pfad zeigen.
+  if (exp.skriptOk === false) {
+    zeigeHinweis(t('libExpCopyPath'), 'explorer', vollerPfad);
+    return;
+  }
+  explorerEl.disabled = true;
+  explorerEl.textContent = t('libExpOpening');
   const erg = await explorerOeffnenUndPruefen(explorerUrl(exp.pfad, unter),
                                               gezeigteDatei?.ordner || modellHandle);
   explorerEl.disabled = false;
   explorerEl.textContent = t('libOpenExplorer');
   if (!erg.ok) {
-    zeigeHinweis(t('libExpNoScript'), 'explorer',
-                 exp.pfad.replace(/[\\/]+$/, '') + '\\' + unter.replace(/\//g, '\\'));
+    zeigeHinweis(t('libExpNoScript'), 'explorer', vollerPfad);
   }
 });
 

@@ -12,13 +12,39 @@ const cyrillicMap = {
   'Ь':'','Э':'E','Ю':'Yu','Я':'Ya'
 };
 
-function sanitizeName(name) {
-  return name.split('').map(c => cyrillicMap[c] ?? c).join('').replace(/[<>:"/\\|?*]/g, '_');
+// Hoechstlaenge je Namensteil. Windows laesst Chrome nur 260 Zeichen Pfad;
+// der Papierkorb haengt spaeter noch "_Trash_\" und "_deleted-<Datum>" an.
+// Anlass 17.12.2026: eine PDF von Printables mit 124 Zeichen Namen. Gekuerzt
+// wird mit Kennzeichen aus dem vollen Namen ("Anfang~k3f9.pdf"), damit zwei
+// lange Namen mit gleichem Anfang nicht zusammenfallen. Die Endung bleibt.
+const NAME_MAX = 80;
+function kappeName(name, max = NAME_MAX) {
+  if (name.length <= max) return name;
+  const punkt = name.lastIndexOf('.');
+  const endung = punkt > 0 && name.length - punkt <= 10 ? name.slice(punkt) : '';
+  let h = 0;
+  for (const c of name) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0;
+  const kennung = '~' + h.toString(36).slice(0, 5);
+  return name.slice(0, max - endung.length - kennung.length).trimEnd() + kennung + endung;
 }
+
+function sanitizeName(name) {
+  return kappeName(name.split('').map(c => cyrillicMap[c] ?? c).join('').replace(/[<>:"/\\|?*]/g, '_'));
+}
+
+// Archive, die gerade laufen - dieselbe Adresse nicht zweimal gleichzeitig
+// (zweiter Klick waehrend ein grosses Archiv noch laedt).
+const laufendeArchive = new Set();
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'unzipAndDownload') {
-    handleUnzipAndDownload(message.url, message.folderName, message.source, message.tabId);
+    if (laufendeArchive.has(message.url)) {
+      console.warn('Läuft schon, doppelter Auftrag ignoriert:', message.url.split('?')[0]);
+    } else {
+      laufendeArchive.add(message.url);
+      handleUnzipAndDownload(message.url, message.folderName, message.source, message.tabId)
+        .finally(() => laufendeArchive.delete(message.url));
+    }
   }
   // Empfängt Bestätigung, dass die URL gelöscht werden kann
   if (message.action === 'downloadInitiated') {
@@ -45,6 +71,24 @@ function melde(tabId, daten) {
   try { chrome.runtime.sendMessage({ action: 'progressRelay', tabId, ...daten }); } catch {}
 }
 
+// Ab dieser Groesse wird ein Archiv ueber die Platte entpackt statt im
+// Speicher (zip_strom.js).
+const GROSSES_ZIP_AB = 512 * 1024 * 1024;
+
+// Zielpfade fuer die Pfade im Archiv - fuer den Weg ueber die Platte. Wie
+// unten beim normalen Weg: gemeinsamen obersten Ordner weglassen, Namen
+// bereinigen. Pfade mit ".." oder leeren Teilen werden uebersprungen ('').
+function zielPfade(pfade) {
+  const ordner = pfade.map((p) => p.split('/').slice(0, -1));
+  let tiefe = 0;
+  while (ordner.length && ordner.every((o) => o.length > tiefe && o[tiefe] === ordner[0][tiefe])) tiefe++;
+  return pfade.map((p) => {
+    const teile = p.split('/').slice(tiefe);
+    if (teile.some((t) => !t || t === '.' || t === '..')) return '';
+    return teile.map((t) => sanitizeName(t)).join('/');
+  });
+}
+
 async function handleUnzipAndDownload(url, folderName, source, tabId) {
   try {
     // Wichtig: credentials: 'include' sorgt dafür, dass Cookies (Login) mitgesendet werden
@@ -56,12 +100,32 @@ async function handleUnzipAndDownload(url, folderName, source, tabId) {
       throw localisedError('errorHttp', [String(response.status)]);
     }
 
+    // Grosse Archive (oder unbekannte Groesse) nicht in den Speicher laden,
+    // sondern ueber die Platte entpacken - siehe zip_strom.js. Das geht nur
+    // mit eigenem Zielordner; ohne ihn werden Downloads ohnehin gestoppt.
+    const gesamt = Number(response.headers.get('content-length')) || 0;
+    if (!gesamt || gesamt > GROSSES_ZIP_AB) {
+      let ziel = null;
+      try { ziel = await zielordnerSchreiber(); } catch { /* dann eben nicht */ }
+      if (ziel) {
+        const erg = await grossesZipEntpacken({
+          antwort: response, url, ordnerFuer: ziel.ordnerFuer, folderName, dateiname,
+          bereinige: zielPfade,
+          melde: (daten) => melde(tabId, daten)
+        });
+        if (!erg.gesamt) throw localisedError('errorEmptyZip');
+        melde(tabId, { file: folderName, state: 'fertig', text: `${erg.gesamt} Dateien` });
+        chrome.runtime.sendMessage({ action: 'successNotification', source, folderName });
+        return;
+      }
+    }
+
     // Stueckweise lesen, um den Fortschritt zu kennen. Fehlt Content-Length,
     // zeigt das Banner einen laufenden Balken statt einer erfundenen Zahl.
-    const gesamt = Number(response.headers.get('content-length')) || 0;
     const reader = response.body.getReader();
     const teile = [];
     let geladen = 0, zuletzt = 0;
+    const anzeige = ladeAnzeige();
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -74,7 +138,7 @@ async function handleUnzipAndDownload(url, folderName, source, tabId) {
           file: dateiname,
           state: 'laden',
           percent: gesamt ? (geladen / gesamt) * 100 : undefined,
-          text: gesamt ? undefined : (geladen / 1048576).toFixed(1) + ' MB'
+          text: anzeige(geladen, gesamt)
         });
       }
     }
@@ -202,7 +266,9 @@ async function handleUnzipAndDownload(url, folderName, source, tabId) {
     });
 
   } catch (error) {
-    console.error('Fehler beim Entpacken:', error);
+    // Name und Text ausdruecklich - ein DOMException erscheint auf Chromes
+    // Fehlerseite sonst nur als "[object DOMException]".
+    console.error('Fehler beim Entpacken:', error?.name, error?.message, error);
     melde(tabId, { file: folderName, state: 'fehler', text: error.message });
     // Fehler an Service Worker melden. Nur unsere eigenen Fehler tragen einen
     // Schlüssel; alles andere (Netzwerk, JSZip) geht als Rohtext durch.

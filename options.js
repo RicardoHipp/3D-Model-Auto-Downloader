@@ -13,8 +13,20 @@ function zeigeBereich(ziel) {
   document.getElementById('sec-zielordner').hidden = ziel !== 'zielordner';
   document.getElementById('sec-explorer').hidden   = ziel !== 'explorer';
   document.getElementById('sec-pruefung').hidden   = ziel !== 'pruefung';
+  document.getElementById('sec-downloads').hidden  = ziel !== 'downloads';
   if (ziel === 'pruefung') pruefe();
 }
+
+// --- Downloads ---------------------------------------------------------------
+// "Im Bambu Studio oeffnen" auch herunterladen - ab Werk an, gespeichert nur,
+// wenn abweichend (studioMitladen: false), gelesen in background.js.
+const studioEl = document.getElementById('studioMitladen');
+chrome.storage.local.get('studioMitladen').then(({ studioMitladen }) => {
+  studioEl.checked = studioMitladen !== false;
+});
+studioEl.addEventListener('change', () => {
+  chrome.storage.local.set({ studioMitladen: studioEl.checked });
+});
 
 // --- Pruefung ---------------------------------------------------------------
 // Zielordner, Websitezugriff je Plattform, Pause, Explorer. Je Punkt ein
@@ -285,7 +297,8 @@ document.getElementById('revoke').addEventListener('click', () => {
 const expPath     = document.getElementById('expPath');
 // "Schon einmal eingerichtet?": klappt den Abschnitt zum Eintragen auf und
 // setzt den Cursor ins Feld - Skript und Registrierung sind ja noch da.
-document.getElementById('expSchonEingerichtet').addEventListener('click', () => {
+// "Nur den Pfad eintragen" (Kasten "Freiwillig") fuehrt an dieselbe Stelle.
+for (const id of ['expSchonEingerichtet', 'expNurPfad']) document.getElementById(id).addEventListener('click', () => {
   const fach = document.getElementById('expHandFach');
   fach.open = true;
   fach.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -331,6 +344,9 @@ async function expZeichne() {
 
 expPath.addEventListener('input', async () => {
   await explorerPfadSetzen(expPath.value);
+  // Von Hand eingetragen: Ob es ein Skript gibt, weiss erst "Jetzt testen".
+  // Bis dahin kein stldl:-Aufruf (sonst fragt Windows nach einer App).
+  await explorerSkriptMerken(false);
   await expZeichne();
 });
 

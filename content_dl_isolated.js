@@ -9,7 +9,7 @@ const DL_HOSTS = /^https:\/\/(files\.printables\.com|[^/]*\.bblmw\.com)\//i;
 window.addEventListener('message', (event) => {
   if (event.source !== window || !event.data?.__dlIntercept || !event.data.url) return;
 
-  const { id, url, imageUrl } = event.data;
+  const { id, url, imageUrl, dateiname, ausStudio } = event.data;
   // Erneut prüfen: Die Nachricht stammt aus der Seite und ist damit nicht
   // vertrauenswürdig – ohne diese Prüfung könnte eine Seite die Erweiterung
   // beliebige URLs laden lassen.
@@ -17,7 +17,8 @@ window.addEventListener('message', (event) => {
 
   try {
     chrome.runtime.sendMessage(
-      { action: 'interceptedDownload', url, imageUrl: imageUrl || null },
+      { action: 'interceptedDownload', url, imageUrl: imageUrl || null, dateiname: dateiname || '',
+        ausStudio: !!ausStudio },
       (res) => {
         // Ohne Bestätigung greift der Fallback in der Seite.
         if (chrome.runtime.lastError || !res?.ok) return;

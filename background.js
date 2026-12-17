@@ -228,9 +228,25 @@ const cyrillicMap = {
   'Ь':'','Э':'E','Ю':'Yu','Я':'Ya'
 };
 
+// Hoechstlaenge je Namensteil. Windows laesst Chrome nur 260 Zeichen Pfad;
+// der Papierkorb haengt spaeter noch "_Trash_\" und "_deleted-<Datum>" an.
+// Anlass 17.12.2026: eine PDF von Printables mit 124 Zeichen Namen. Gekuerzt
+// wird mit Kennzeichen aus dem vollen Namen ("Anfang~k3f9.pdf"), damit zwei
+// lange Namen mit gleichem Anfang nicht zusammenfallen. Die Endung bleibt.
+const NAME_MAX = 80;
+function kappeName(name, max = NAME_MAX) {
+  if (name.length <= max) return name;
+  const punkt = name.lastIndexOf('.');
+  const endung = punkt > 0 && name.length - punkt <= 10 ? name.slice(punkt) : '';
+  let h = 0;
+  for (const c of name) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0;
+  const kennung = '~' + h.toString(36).slice(0, 5);
+  return name.slice(0, max - endung.length - kennung.length).trimEnd() + kennung + endung;
+}
+
 function sanitizePath(path) {
   return path.split('/').map(segment =>
-    segment.split('').map(c => cyrillicMap[c] ?? c).join('').replace(/[<>:"/\\|?*]/g, '_')
+    kappeName(segment.split('').map(c => cyrillicMap[c] ?? c).join('').replace(/[<>:"/\\|?*]/g, '_'))
   ).join('/');
 }
 
@@ -302,7 +318,10 @@ function setFolderMap(key, value) {
 
 function buildFolderName(modelName, source) {
   const transliterated = modelName.split('').map(c => cyrillicMap[c] ?? c).join('');
-  const clean = transliterated.replace(/[<>:"/\\|?*]/g, '_').trim();
+  // Ordner duerfen laenger sein als Dateien: Modelltitel wie "... – Kostenloses
+  // 3D-Druckmodell – MakerWorld" kommen auf gut 90 Zeichen. Rechnung:
+  // Ordner 100 + Zusatz 22 + Datei 80 + Papierkorb 27 bleibt unter 260.
+  const clean = kappeName(transliterated.replace(/[<>:"/\\|?*]/g, '_').trim(), 100);
   const now = new Date();
   const pad = n => String(n).padStart(2, '0');
   // ISO-Datum: in jeder Sprache gleich lesbar und sortiert im Dateiexplorer
@@ -751,9 +770,15 @@ async function setupOffscreenDocument() {
   }
   // Sofort sperren – BEVOR irgendein await, sonst Race Condition bei parallelen ZIP-Downloads
   creatingOffscreen = (async () => {
+    // Gibt es das Dokument schon, wird es weiterbenutzt - NIE geschlossen.
+    // Frueher wurde es hier geschlossen und neu angelegt, sobald der Service
+    // Worker nach einem Schlaf "offscreenReady" vergessen hatte. Ein Archiv,
+    // das gerade entpackt wurde, war damit mittendrin weg (beobachtet
+    // 17.12.2026 bei 6,7 GB - bei kleinen Archiven fiel es nie auf).
     try {
       if (await chrome.offscreen.hasDocument()) {
-        await chrome.offscreen.closeDocument();
+        offscreenReady = true;
+        return;
       }
     } catch {}
     await chrome.offscreen.createDocument({
@@ -766,6 +791,8 @@ async function setupOffscreenDocument() {
     await creatingOffscreen;
   } catch (err) {
     console.error('[Offscreen] Erstellung fehlgeschlagen:', err);
+  } finally {
+    if (offscreenReady) creatingOffscreen = null;
   }
 }
 
@@ -926,6 +953,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ ok: false });
         return;
       }
+      // "Im Bambu Studio oeffnen": nur mitladen, wenn das in den
+      // Einstellungen nicht abgeschaltet ist (ab Werk an).
+      if (message.ausStudio) {
+        const { studioMitladen } = await chrome.storage.local.get('studioMitladen');
+        if (studioMitladen === false) { sendResponse({ ok: false }); return; }
+      }
       // Ohne Zielordner wird bewusst NICHT heruntergeladen: Der Nutzer soll
       // merken, dass noch etwas fehlt, statt dass Chrome ihn fuer jede Datei
       // nach dem Speicherort fragt. "ok: true" haelt den Klick blockiert, die
@@ -934,7 +967,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ ok: true });
         return;
       }
-      handleInterceptedDownload(url, message.imageUrl || null, sender.tab, quelle);
+      handleInterceptedDownload(url, message.imageUrl || null, sender.tab, quelle, message.dateiname || '');
       sendResponse({ ok: true });
     })();
     return true;
