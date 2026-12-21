@@ -40,6 +40,12 @@ die Versionierung an [Semantic Versioning](https://semver.org/lang/de/).
   erlaubt Chrome höchstens 260 Zeichen Pfad, und der Papierkorb macht jeden
   Pfad länger. Zu lange Namen werden dort jetzt gekürzt; eine einzeln
   gelöschte Datei bekommt beim Zurückholen ihren alten Namen wieder.
+- **3MF mit Modifiern zeigte die Teile nicht.** Modifier, negative Körper
+  und Stützblocker aus Bambu Studio/Orca (etwa ein „Generisch-Würfel“, der
+  nur die Druckeinstellungen eines Bereichs ändert) wurden als echte Körper
+  angezeigt und exportiert – und verdeckten das Teil darin. Sie werden
+  jetzt übergangen; Ansicht, Einzelteile und STL-Export enthalten nur noch,
+  was gedruckt wird.
 
 ### Geändert
 

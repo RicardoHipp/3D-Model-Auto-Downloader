@@ -119,10 +119,12 @@ function platzVon(stand, pid, index) {
   return (gruppe && gruppe[index]) || 0;
 }
 
-function beginneObjekt(stand, id, name, pid, pindex) {
+function beginneObjekt(stand, id, name, pid, pindex, typ) {
   schliesseObjekt(stand);
   stand.offen = {
     id, name: name || '',
+    // 3MF-Objekttyp; "model", wenn nicht angegeben (siehe istKeinBauteil).
+    typ: typ || 'model',
     // Farbe nach Norm: die des ganzen Objekts und, wo Dreiecke eine
     // eigene haben, je Dreieck (Platz in der Farbtafel, 0 = keine).
     pid,
@@ -215,6 +217,7 @@ function schliesseObjekt(stand) {
   stand.objekte.set(o.id, {
     id: o.id,
     name: o.name,
+    typ: o.typ,
     // Reihenfolge beachten: Das Verfeinern haengt neue Ecken an, also erst
     // danach die Eckenliste abschliessen.
     ...verfeinere(o),
@@ -534,7 +537,8 @@ function scanne(bytes, laenge, stand) {
         beginneObjekt(stand, attribut(bytes, spitz, zu, 'id'),
                              attribut(bytes, spitz, zu, 'name'),
                              attribut(bytes, spitz, zu, 'pid'),
-                             attribut(bytes, spitz, zu, 'pindex'));
+                             attribut(bytes, spitz, zu, 'pindex'),
+                             attribut(bytes, spitz, zu, 'type'));
       } else if (stand.offen) {
         stand.offen.teile.push({
           pfad: attribut(bytes, spitz, zu, 'p:path') || null,
@@ -698,7 +702,10 @@ async function einstellungenLesen(zip) {
         name: /key="name"\s+value="([^"]*)"/.exec(kopf)?.[1] || '',
         extruder: Number(/key="extruder"\s+value="(\d+)"/.exec(kopf)?.[1]) || 0,
         teile: new Map(),
-        teilExtruder: new Map()
+        teilExtruder: new Map(),
+        // Art je Komponente: normal_part, modifier_part, negative_part,
+        // support_blocker, support_enforcer.
+        teilArt: new Map()
       };
 
       const teilMuster = /<part\b([^>]*)>([\s\S]*?)<\/part>/g;
@@ -709,6 +716,8 @@ async function einstellungenLesen(zip) {
         if (teilId && teilName) eintrag.teile.set(teilId, teilName);
         const teilExtruder = Number(/key="extruder"\s+value="(\d+)"/.exec(teil[2])?.[1]);
         if (teilId && teilExtruder) eintrag.teilExtruder.set(teilId, teilExtruder);
+        const teilArt = /subtype="([^"]+)"/.exec(teil[1])?.[1];
+        if (teilId && teilArt) eintrag.teilArt.set(teilId, teilArt);
       }
       raus.set(id, eintrag);
     }
@@ -732,6 +741,23 @@ function nameFuerNetz(einstellungen, herkunft, objekt) {
       || brauchbarerName(eintrag?.name)
       || brauchbarerName(objekt.name)
       || '';
+}
+
+// Modifier, negative Koerper, Stuetzblocker: In Bambu Studio/Orca sind das
+// Hilfskoerper, die nur die Druckeinstellungen eines Bereichs aendern - sie
+// werden nicht gedruckt. Meist sind es Quader, die das eigentliche Teil
+// umschliessen. Gezeigt (und exportiert) verdeckten sie es ganz; beobachtet
+// 19.12.2026 an einem Flaschenoeffner von MakerWorld: drei von vier Teilen
+// steckten unsichtbar in je einem "Generisch-Wuerfel".
+// Erkannt doppelt: am 3MF-Objekttyp ("other" = kein Bauteil, "support" =
+// Stuetze, die nicht zum Teil gehoert) und an Bambus Art je Komponente in
+// model_settings.config. "solidsupport" und "surface" werden gedruckt und
+// bleiben.
+function istKeinBauteil(objekt, einstellungen, herkunft) {
+  if (objekt.typ === 'other' || objekt.typ === 'support') return true;
+  const art = herkunft.komponentenId
+    && einstellungen.get(herkunft.bauObjektId)?.teilArt.get(herkunft.komponentenId);
+  return !!art && art !== 'normal_part';
 }
 
 // --- Einstieg -----------------------------------------------------------
@@ -780,6 +806,7 @@ async function lies3mf(zip, melde) {
     const objekte = await objekteVon(pfad);
     const objekt = objekte.get(objektId);
     if (!objekt) return;
+    if (istKeinBauteil(objekt, einstellungen, herkunft)) return;
 
     if (objekt.ecken.length) {
       // Dieselbe Vorlage kann mehrfach auf dem Druckbett stehen. Die Ecken
