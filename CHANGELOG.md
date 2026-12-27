@@ -4,6 +4,67 @@ Alle nennenswerten Änderungen an dieser Erweiterung.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung an [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Hinzugefügt
+
+- **Ältere Modelle importieren (Beta).** Neuer Knopf „Ältere Modelle
+  importieren“ im Popup. Man wählt einen bestehenden Ordner, etwa eine alte
+  Sammlung; er wird samt Unterordnern nach STL-, 3MF-, STEP- und
+  OBJ-Dateien durchsucht. Danach schlägt die Erweiterung vor, welche
+  Dateien ein Modell bilden, und erst nach dem Prüfen wird kopiert – je
+  Modell ein Ordner nach dem Schema der Downloads, mit info.txt und
+  Vorschaubild. Oben auf der Seite steht der Hinweis, nur mit einer
+  Sicherheitskopie zu arbeiten.
+- **So entstehen die Vorschläge:**
+  - Ein Unterordner ist ein Modell. Allgemein benannte Unterordner wie
+    „files“ oder „images“ (so legt Thingiverse seine Zips an) gehören zum
+    Ordner darüber, Unterordner eines Modells sind Varianten davon.
+  - Lose Dateien werden nach Name und Dateidatum zusammengefasst: gleicher
+    Name bis auf „(1)“ oder „(repariert)“, höchstens 60 Sekunden
+    auseinander (zusammen heruntergeladen oder entpackt), gleicher
+    Namensanfang innerhalb einer Woche oder gleiches erstes Wort am selben
+    Tag. Verschiedene Thingiverse-Nummern im Namen trennen.
+  - Vor der Liste fragt die Seite, was mit losen Dateien geschehen soll:
+    automatisch (wenige werden ein Modell, viele werden aufgeteilt), immer
+    zusammenfassen oder immer aufteilen.
+  - Gleiche Dateien werden nur einmal übernommen, Zip-Dateien nicht
+    entpackt.
+- **Angaben werden mitgelesen:** aus README und Lizenz von Thingiverse
+  Titel, Designer, Lizenz und Adresse; aus 3MF-Dateien von Bambu Studio und
+  MakerWorld Titel, Designer, Lizenz und die Beschreibung der Modellseite –
+  ohne die ganze Datei zu lesen, auch bei 500 MB nur ein paar Kilobyte.
+  Kennungen wie „6a723c5a-ae88-…“ als Name werden durch den Titel aus der
+  3MF ersetzt. 3MF von MakerWorld werden erkannt und als Plattform
+  vorgeschlagen; ohne Adresse gibt es einen Link zur Suche auf MakerWorld.
+- **Prüfliste:**
+  - Titel, Tags, Plattform (Auswahl, auch „unbekannt“), Adresse, Designer,
+    Lizenz und Beschreibung lassen sich bearbeiten.
+  - Tags wie in der Bibliothek: Kärtchen mit ×, neue mit Enter oder Komma.
+    Beim Klick ins Feld stehen die vorhandenen Tags – aus der Bibliothek
+    und von den anderen Modellen der Liste – zum Anklicken darunter.
+  - Dateien anklicken wählt sie aus, ziehen verschiebt sie in ein anderes
+    Modell oder auf „neues Modell“; beim Ziehen an den Rand läuft die Liste
+    mit. Modelle lassen sich markieren und zusammenlegen, nach Namen
+    aufteilen oder in Einzeldateien zerlegen.
+  - Vorschaubilder je Modell und klein an jeder Datei, mit großem Bild beim
+    Darüberfahren: aus vorhandenen Bildern, dem Foto oder Plattenbild in
+    der 3MF, sonst gezeichnet.
+  - Doppelklick auf Bild oder Datei öffnet eine drehbare 3D-Ansicht; mit
+    Pfeilen oder den Pfeiltasten blättert man durch die Dateien des Modells.
+  - Filter nach Art der Gruppe, „Werden importiert“, „Nicht importieren“
+    und nach Plattform, dazu eine Suche über Titel, Tags und Dateinamen.
+  - Datum und Uhrzeit der ältesten Datei je Modell. In den Ordnernamen kommt
+    nur das Datum.
+  - Anfangs ist nichts gewählt; „importieren“ unter dem Bild schaltet ein
+    Modell ein, gewählte Karten sind grün umrandet.
+- **Nach dem Import** wandern die Originale im gewählten Ordner in den
+  Unterordner „Importiert“, mit demselben Unterpfad – so sieht man bei
+  einer großen Sammlung, was erledigt ist, und der nächste Import findet
+  nur den Rest. Verschoben wird erst, wenn das Modell fehlerfrei kopiert
+  ist; auf demselben Laufwerk bleibt das Dateidatum erhalten. Chrome fragt
+  dafür einmal nach Schreibzugriff; lehnt man ab, wird nur kopiert.
+
 ## [1.6.0] – 2026-12-17
 
 ### Hinzugefügt

@@ -59,6 +59,9 @@ document.getElementById('openLibrary').addEventListener('click', () => {
 });
 
 optionenBtn.addEventListener('click', () => chrome.runtime.openOptionsPage());
+document.getElementById('openImport').addEventListener('click', () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('import.html') });
+});
 
 // Fehlt der Zugriff auf eine Plattform, sagt das Popup es gleich - ein Klick
 // fuehrt in die Einstellungen zur Pruefung.

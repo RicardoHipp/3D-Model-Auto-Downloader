@@ -2001,5 +2001,489 @@
   "libTagsClear": {
     "message": "Alle anzeigen",
     "description": "Library page, tags: clear the tag filter."
+  },
+  "impTitle": {
+    "message": "Importieren",
+    "description": "Import page."
+  },
+  "impStartHeading": {
+    "message": "Ältere Modelle in die Bibliothek holen",
+    "description": "Import page."
+  },
+  "impIntro": {
+    "message": "Wähle einen Ordner mit Modellen, etwa eine alte Sammlung. Er wird samt Unterordnern nach STL-, 3MF-, STEP- und OBJ-Dateien durchsucht.",
+    "description": "Import page."
+  },
+  "impIntroGroups": {
+    "message": "Danach siehst du einen Vorschlag, welche Dateien zu einem Modell gehören – nach Ordnern, Namen und Dateidatum. Du kannst alles ändern: Dateien verschieben, Modelle zusammenlegen oder aufteilen, Titel und Tags setzen. Erst dann wird kopiert.",
+    "description": "Import page."
+  },
+  "impIntroCopy": {
+    "message": "Die Dateien werden in deinen Zielordner kopiert. Danach wandern sie im gewählten Ordner in den Unterordner „Importiert“ – so siehst du, was schon erledigt ist. Chrome fragt dafür nach Schreibzugriff.",
+    "description": "Import page."
+  },
+  "impPick": {
+    "message": "Ordner auswählen",
+    "description": "Import page."
+  },
+  "impOpenOptions": {
+    "message": "Einstellungen öffnen",
+    "description": "Import page."
+  },
+  "impNoTarget": {
+    "message": "Lege zuerst in den Einstellungen einen Zielordner fest – dorthin werden die Modelle kopiert.",
+    "description": "Import page."
+  },
+  "impInsideTarget": {
+    "message": "Dieser Ordner ist dein Zielordner oder liegt darin. Wähle einen Ordner außerhalb.",
+    "description": "Import page."
+  },
+  "impNoPermission": {
+    "message": "Kein Schreibzugriff auf den Zielordner. Erlaube den Zugriff und versuche es noch einmal.",
+    "description": "Import page."
+  },
+  "impScanning": {
+    "message": "Ordner wird durchsucht …",
+    "description": "Import page."
+  },
+  "impScanCount": {
+    "message": "$A$ Ordner, $B$ Dateien, davon $C$ brauchbar",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "b": {
+        "content": "$2"
+      },
+      "c": {
+        "content": "$3"
+      }
+    }
+  },
+  "impScanFailed": {
+    "message": "Der Ordner ließ sich nicht durchsuchen: $A$",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "impDuplicates": {
+    "message": "Doppelte Dateien werden gesucht …",
+    "description": "Import page."
+  },
+  "impCancel": {
+    "message": "Abbrechen",
+    "description": "Import page."
+  },
+  "impReviewHint": {
+    "message": "Prüfe die Vorschläge. Dateien anklicken wählt sie aus; ziehen verschiebt sie in ein anderes Modell oder unten auf „neues Modell“.",
+    "description": "Import page."
+  },
+  "impDuplicatesSkipped": {
+    "message": "$A$ doppelte Dateien übersprungen",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "impZipsSkipped": {
+    "message": "$A$ Zip-Dateien nicht entpackt",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "impCounter": {
+    "message": "$A$ Modelle · $B$ zum Importieren · $C$ Dateien",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "b": {
+        "content": "$2"
+      },
+      "c": {
+        "content": "$3"
+      }
+    }
+  },
+  "impSearch": {
+    "message": "Modelle und Dateien durchsuchen …",
+    "description": "Import page."
+  },
+  "impFilterAll": {
+    "message": "Alle Modelle",
+    "description": "Import page."
+  },
+  "impFilterMulti": {
+    "message": "Mit mehreren Dateien",
+    "description": "Import page."
+  },
+  "impFilterBig": {
+    "message": "Große Gruppen prüfen",
+    "description": "Import page."
+  },
+  "impFilterSingle": {
+    "message": "Einzelne Dateien",
+    "description": "Import page."
+  },
+  "impFilterFolder": {
+    "message": "Aus Ordnern",
+    "description": "Import page."
+  },
+  "impFilterOff": {
+    "message": "Nicht importieren",
+    "description": "Import page."
+  },
+  "impNewFromSelection": {
+    "message": "Gewählte Dateien → neues Modell",
+    "description": "Import page."
+  },
+  "impMergeMarked": {
+    "message": "Markierte zusammenlegen",
+    "description": "Import page."
+  },
+  "impMergeMarkedCount": {
+    "message": "$A$ markierte zusammenlegen",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "impClearSelection": {
+    "message": "Auswahl aufheben",
+    "description": "Import page."
+  },
+  "impAllOn": {
+    "message": "Alle an",
+    "description": "Import page."
+  },
+  "impAllOff": {
+    "message": "Alle aus",
+    "description": "Import page."
+  },
+  "impStart": {
+    "message": "Importieren",
+    "description": "Import page."
+  },
+  "impStartCount": {
+    "message": "$A$ Modelle importieren",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "impReasonFolder": {
+    "message": "Ordner",
+    "description": "Import page."
+  },
+  "impReasonName": {
+    "message": "gleicher Name",
+    "description": "Import page."
+  },
+  "impReasonTime": {
+    "message": "gleiche Zeit",
+    "description": "Import page."
+  },
+  "impReasonBoth": {
+    "message": "Name und Zeit",
+    "description": "Import page."
+  },
+  "impReasonSingle": {
+    "message": "einzeln",
+    "description": "Import page."
+  },
+  "impReasonManual": {
+    "message": "von Hand",
+    "description": "Import page."
+  },
+  "impReasonBig": {
+    "message": "groß – bitte prüfen",
+    "description": "Import page."
+  },
+  "impNothingToSplit": {
+    "message": "nichts aufzuteilen",
+    "description": "Import page."
+  },
+  "impNoPreview": {
+    "message": "kein Bild",
+    "description": "Import page."
+  },
+  "impMarkHint": {
+    "message": "Markieren, um Modelle zusammenzulegen",
+    "description": "Import page."
+  },
+  "impDateHint": {
+    "message": "Ältestes Dateidatum – kommt in den Ordnernamen",
+    "description": "Import page."
+  },
+  "impImportThis": {
+    "message": "importieren",
+    "description": "Import page."
+  },
+  "impDone": {
+    "message": "importiert",
+    "description": "Import page."
+  },
+  "impTagsPh": {
+    "message": "Tags, durch Komma getrennt",
+    "description": "Import page."
+  },
+  "impAddressPh": {
+    "message": "Adresse der Modellseite",
+    "description": "Import page."
+  },
+  "impPlatformPh": {
+    "message": "Plattform",
+    "description": "Import page."
+  },
+  "impDesignerPh": {
+    "message": "Designer",
+    "description": "Import page."
+  },
+  "impLicensePh": {
+    "message": "Lizenz",
+    "description": "Import page."
+  },
+  "impSplitByName": {
+    "message": "Nach Namen aufteilen",
+    "description": "Import page."
+  },
+  "impSplitEach": {
+    "message": "Jede Datei einzeln",
+    "description": "Import page."
+  },
+  "impMoreFields": {
+    "message": "Mehr Angaben",
+    "description": "Import page."
+  },
+  "impLessFields": {
+    "message": "Weniger Angaben",
+    "description": "Import page."
+  },
+  "impDropNew": {
+    "message": "Hierher ziehen: neues Modell",
+    "description": "Import page."
+  },
+  "impPreparing": {
+    "message": "Import wird vorbereitet …",
+    "description": "Import page."
+  },
+  "impCopying": {
+    "message": "Modell $A$ von $B$ wird kopiert …",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "b": {
+        "content": "$2"
+      }
+    }
+  },
+  "impCancelledAt": {
+    "message": "Abgebrochen bei „$A$“ – dieses Modell ist nur teilweise kopiert.",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "impResultTitle": {
+    "message": "$A$ Modelle importiert",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "impResultOpen": {
+    "message": "$A$ Modelle sind noch nicht importiert. Du findest sie in der Liste.",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "impResultAll": {
+    "message": "Alle gewählten Modelle sind jetzt in deiner Bibliothek.",
+    "description": "Import page."
+  },
+  "impToLibrary": {
+    "message": "Zur Bibliothek",
+    "description": "Import page."
+  },
+  "impBackToList": {
+    "message": "Zurück zur Liste",
+    "description": "Import page."
+  },
+  "impReading3mf": {
+    "message": "Angaben aus 3MF-Dateien werden gelesen …",
+    "description": "Import page."
+  },
+  "impDescriptionPh": {
+    "message": "Beschreibung – kommt in die info.txt",
+    "description": "Import page."
+  },
+  "impSearchMakerWorld": {
+    "message": "Auf MakerWorld suchen ↗",
+    "description": "Import page."
+  },
+  "impPlatformUnknown": {
+    "message": "Plattform unbekannt",
+    "description": "Import page."
+  },
+  "impLooseHeading": {
+    "message": "Lose Dateien zusammenfassen?",
+    "description": "Import page."
+  },
+  "impLooseCount": {
+    "message": "Im gewählten Ordner „$B$“ liegen $A$ 3D-Dateien lose, ohne eigenen Unterordner.",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "b": {
+        "content": "$2"
+      }
+    }
+  },
+  "impLooseBoxes": {
+    "message": "Dazu kommen $A$ Unterordner mit sehr vielen losen Dateien.",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "impLooseAuto": {
+    "message": "Automatisch",
+    "description": "Import page."
+  },
+  "impLooseAutoHint": {
+    "message": "Wenige Dateien werden ein Modell, viele werden nach Name und Dateidatum aufgeteilt.",
+    "description": "Import page."
+  },
+  "impLooseTogether": {
+    "message": "Immer zu einem Modell zusammenfassen",
+    "description": "Import page."
+  },
+  "impLooseTogetherHint": {
+    "message": "Alles, was lose in einem Ordner liegt, wird ein Modell – passend, wenn du einen einzelnen Modellordner gewählt hast.",
+    "description": "Import page."
+  },
+  "impLooseSplit": {
+    "message": "Immer nach Name und Zeit aufteilen",
+    "description": "Import page."
+  },
+  "impLooseSplitHint": {
+    "message": "Passend für eine Sammelkiste, in der verschiedene Modelle durcheinanderliegen.",
+    "description": "Import page."
+  },
+  "impLooseNote": {
+    "message": "Unterordner bleiben in jedem Fall je ein Modell. Alles lässt sich danach in der Liste noch ändern.",
+    "description": "Import page."
+  },
+  "impContinue": {
+    "message": "Weiter",
+    "description": "Import page."
+  },
+  "impFilterOn": {
+    "message": "Werden importiert",
+    "description": "Import page."
+  },
+  "impMoveFailed": {
+    "message": "„$A$“ wurde kopiert, ließ sich aber nicht nach „Importiert“ verschieben: $B$",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "b": {
+        "content": "$2"
+      }
+    }
+  },
+  "impResultMoved": {
+    "message": "Die Originale liegen jetzt in „$A$“.",
+    "description": "Import page.",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      }
+    }
+  },
+  "impResultNotMoved": {
+    "message": "Ohne Schreibzugriff auf den gewählten Ordner sind die Originale an ihrem Platz geblieben.",
+    "description": "Import page."
+  },
+  "impViewOpenHint": {
+    "message": "Doppelklick: in 3D ansehen",
+    "description": "Import page."
+  },
+  "impViewHelp": {
+    "message": "Ziehen: drehen · Rechts ziehen: verschieben · Mausrad: zoomen",
+    "description": "Import page."
+  },
+  "impViewClose": {
+    "message": "Schließen",
+    "description": "Import page."
+  },
+  "impViewLoading": {
+    "message": "Wird geladen …",
+    "description": "Import page."
+  },
+  "impViewFailed": {
+    "message": "Die Datei ließ sich nicht anzeigen.",
+    "description": "Import page."
+  },
+  "impViewUnsupported": {
+    "message": "STEP- und OBJ-Dateien lassen sich hier noch nicht anzeigen.",
+    "description": "Import page."
+  },
+  "impViewTooBig": {
+    "message": "Die Datei ist zu groß für die Ansicht hier.",
+    "description": "Import page."
+  },
+  "impViewNoWebgl": {
+    "message": "Für die 3D-Ansicht fehlt WebGL2.",
+    "description": "Import page."
+  },
+  "impViewPrev": {
+    "message": "Vorherige Datei (Pfeiltaste links)",
+    "description": "Import page."
+  },
+  "impViewNext": {
+    "message": "Nächste Datei (Pfeiltaste rechts)",
+    "description": "Import page."
+  },
+  "popupImportButton": {
+    "message": "Ältere Modelle importieren",
+    "description": "Popup."
+  },
+  "popupBeta": {
+    "message": "Beta",
+    "description": "Popup: marks the import as a beta feature."
+  },
+  "impBetaNote": {
+    "message": "Beta: Der Import ist neu und noch nicht ausgiebig getestet. Arbeite nur mit einer Sicherheitskopie deiner Sammlung – der Import verschiebt Dateien im gewählten Ordner in den Unterordner „Importiert“.",
+    "description": "Import page."
   }
 }

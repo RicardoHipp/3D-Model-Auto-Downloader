@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>3D Model Downloader &amp; Organizer</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #1e1e2e; color: #cdd6f4;
+    margin: 0; padding: 0 0 5rem; font-size: 14px; line-height: 1.5;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(24, 24, 37, .82);
+    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    padding: 1rem 1.5rem;
+  }
+  .kopf { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+  h1 { font-size: 1.15rem; margin: 0; color: #0a84ff; }
+  .zaehler { font-size: 12px; color: #a6adc8; }
+  .werkzeuge { display: flex; gap: .6rem; margin-top: .85rem; flex-wrap: wrap; align-items: center; }
+  .werkzeuge[hidden] { display: none; }
+  .werkzeuge .fuell { flex: 1; }
+  /* Grundaussehen wie in der Bibliothek (library.html), modern.css legt
+     den Feinschliff darueber. */
+  button {
+    font: inherit; font-size: 13px; font-weight: 500;
+    padding: 7px 13px; border: none; border-radius: 6px; cursor: pointer;
+    background: #45475a; color: #cdd6f4;
+  }
+  button:hover { opacity: .85; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.wichtig { background: #1a3a2a; color: #a6e3a1; padding: 9px 16px; }
+  input[type="search"], input[type="text"], select {
+    font: inherit; font-size: 13px;
+    background: rgba(255, 255, 255, .06); color: #cdd6f4;
+    border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; padding: 7px 10px;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+  }
+  select option { background: #1e1e2e; }
+  input:focus, select:focus { outline: none; border-color: #0a84ff; box-shadow: 0 0 0 3px rgba(10, 132, 255, .35); }
+  /* Werkzeugleiste: alles als Pille und gleich hoch, wie in der Bibliothek. */
+  .werkzeuge select, .werkzeuge button, .suchfeld input[type="search"] {
+    box-sizing: border-box; height: 34px; border-radius: 999px;
+  }
+  .werkzeuge select { padding: 0 30px 0 14px; }
+  .werkzeuge button { padding: 0 16px; }
+  .suchfeld { position: relative; flex: 0 1 18rem; min-width: 12rem; display: flex; }
+  .suchfeld svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #8e8e93; pointer-events: none; }
+  .suchfeld input[type="search"] { flex: 1; min-width: 0; padding: 0 14px 0 32px; }
+  .knopfzeile button { height: 36px; padding: 0 20px; border-radius: 999px; }
+  main { padding: 1.5rem; }
+  .beta {
+    margin: 0 0 1rem; padding: .7rem 1rem; border-radius: 10px; font-size: 13px;
+    background: rgba(249, 226, 175, .08); border: 1px solid rgba(249, 226, 175, .3); color: #f9e2af;
+  }
+
+  /* Start und Fortschritt */
+  .start { max-width: 44rem; margin: 3rem auto; text-align: left; }
+  .start h2 { font-size: 1.3rem; margin: 0 0 .75rem; color: #f5f5f7; }
+  .start p { color: #a6adc8; margin: 0 0 .9rem; }
+  .start .knopfzeile { display: flex; gap: .6rem; margin-top: 1.4rem; flex-wrap: wrap; }
+  .wahlListe { display: flex; flex-direction: column; gap: .5rem; margin: 1.2rem 0 .8rem; }
+  .wahlListe label {
+    display: flex; gap: .7rem; align-items: flex-start; cursor: pointer;
+    padding: .7rem .9rem; border-radius: 10px; background: #181825; border: 1px solid rgba(255, 255, 255, .07);
+  }
+  .wahlListe label:has(input:checked) { border-color: #0a84ff; background: #1a1d2e; }
+  .wahlListe input { margin-top: .2rem; }
+  .wahlListe b { display: block; color: #f5f5f7; font-weight: 600; }
+  .wahlListe small { display: block; color: #9399b2; font-size: 12px; margin-top: .15rem; }
+  .leiseNotiz { font-size: 12px; color: #7f849c; }
+  .fortschritt { margin: 3rem auto; max-width: 36rem; text-align: center; color: #a6adc8; }
+  .balken { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; margin: 1rem 0; }
+  .balken > div { height: 100%; width: 0; background: #0a84ff; transition: width .2s; }
+  .fehlerText { color: #f38ba8; }
+  .hinweisZeile { color: #a6adc8; font-size: 13px; margin: 0 0 1rem; }
+  .hinweisZeile details { display: inline; }
+  .hinweisZeile summary { display: inline; cursor: pointer; color: #89b4fa; }
+  .hinweisZeile ul { margin: .4rem 0 0; max-height: 12rem; overflow: auto; font-size: 12px; }
+
+  /* Gruppen */
+  .liste { display: flex; flex-direction: column; gap: .6rem; }
+  .gruppe {
+    display: grid; grid-template-columns: 96px 1fr; gap: 1rem; align-items: start;
+    background: #181825; border: 1px solid rgba(255, 255, 255, .06); border-radius: 12px;
+    padding: .75rem .9rem .75rem .75rem; content-visibility: auto; contain-intrinsic-size: auto 130px;
+    transition: border-color .15s, opacity .15s, background .15s;
+  }
+  .gruppe:hover { border-color: rgba(255, 255, 255, .12); }
+  .gruppe.an { border-color: rgba(48, 209, 88, .55); box-shadow: inset 3px 0 0 #30d158; }
+  .gruppe.markiert { border-color: #0a84ff; background: #1a1d2e; }
+  .gruppe.ziel { border-color: #a6e3a1; box-shadow: 0 0 0 2px #a6e3a1 inset; }
+  .gruppe.fertig { opacity: .5; }
+
+  .bildFach { position: relative; }
+  .bild {
+    width: 96px; height: 96px; border-radius: 8px; background: #11111b;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    color: #585b70; font-size: 11px; text-align: center;
+  }
+  .bild img { width: 100%; height: 100%; object-fit: cover; }
+  /* Haekchen zum Zusammenlegen: auf dem Bild, sichtbar beim Darueberfahren
+     oder sobald etwas markiert ist. */
+  .markieren {
+    position: absolute; top: 5px; left: 5px; width: 22px; height: 22px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    background: rgba(17, 17, 27, .75); opacity: 0; transition: opacity .15s;
+  }
+  .markieren input { margin: 0; cursor: pointer; }
+  .gruppe:hover .markieren, .gruppe.markiert .markieren, body.markiertWas .markieren { opacity: 1; }
+
+  .inhalt { min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+
+  .kopfZeile { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+  /* Der Titel sieht aus wie eine Ueberschrift und wird erst beim
+     Darueberfahren oder Anklicken als Feld erkennbar. */
+  .kopfZeile .titel {
+    flex: 1; min-width: 0; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.3; color: #f5f5f7;
+    background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 3px 6px; margin-left: -7px;
+  }
+  .kopfZeile .titel:hover { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .08); }
+  .kopfZeile .titel:focus { background: rgba(255, 255, 255, .06); }
+  .grund {
+    flex-shrink: 0; font-size: 11px; padding: 1px 8px; border-radius: 999px; white-space: nowrap;
+    background: rgba(255, 255, 255, .06); color: #9399b2;
+  }
+  .grund.ordner { background: rgba(137, 180, 250, .13); color: #89b4fa; }
+  .grund.zeit, .grund.beides { background: rgba(249, 226, 175, .1); color: #f9e2af; }
+  .grund.name { background: rgba(166, 227, 161, .1); color: #a6e3a1; }
+  .grund.gross { background: rgba(243, 139, 168, .14); color: #f38ba8; }
+  .datum { flex-shrink: 0; font-size: 12px; color: #9399b2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* Importieren ja/nein, unter dem Bild */
+  .bildFach { display: flex; flex-direction: column; gap: 6px; }
+  button.importKnopf {
+    width: 96px; height: 26px; padding: 0; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: transparent; color: #a6adc8; border: 1px solid rgba(255, 255, 255, .16);
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  button.importKnopf:hover { opacity: 1; border-color: #30d158; color: #30d158; }
+  button.importKnopf.an { background: #30d158; border-color: #30d158; color: #0b2a14; }
+  button.importKnopf.an:hover { filter: brightness(1.08); color: #0b2a14; }
+  button.importKnopf:disabled { opacity: .6; background: transparent; color: #a6adc8; border-color: rgba(255, 255, 255, .12); }
+
+  /* Feste Feldzeile, gleiche Spalten in jeder Karte */
+  .felder { display: grid; grid-template-columns: 11rem minmax(8rem, 1fr) minmax(10rem, 1.4fr) auto; gap: .5rem; }
+  .felder input, .felder select, .mehrAngaben input, .mehrAngaben textarea {
+    box-sizing: border-box; width: 100%; height: 30px; font: inherit; font-size: 12px;
+    background: rgba(255, 255, 255, .045); color: #cdd6f4;
+    border: 1px solid rgba(255, 255, 255, .08); border-radius: 8px; padding: 0 10px;
+  }
+  .felder select.leer { color: #7f849c; }
+  /* Tags wie in der Bibliothek */
+  .tagFach { min-width: 0; }
+  .tagEingabe {
+    box-sizing: border-box; min-height: 30px; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center;
+    background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .08); border-radius: 8px; padding: 2px 6px;
+  }
+  .tagEingabe:focus-within { border-color: #0a84ff; box-shadow: 0 0 0 3px rgba(10, 132, 255, .35); }
+  .tag {
+    display: inline-flex; align-items: center; gap: .2rem;
+    font-size: 11px; line-height: 1.4; padding: 1px 3px 1px 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, .08); color: #d1d1d6; border: 1px solid rgba(255, 255, 255, .1);
+  }
+  button.tagWeg {
+    background: none; border: none; padding: 0 4px; font-size: 13px; line-height: 1;
+    color: inherit; border-radius: 50%; cursor: pointer;
+  }
+  button.tagWeg:hover { background: #45475a; opacity: 1; }
+  .felder .tagEingabe input.tagFeld {
+    flex: 1 1 6rem; min-width: 6rem; width: auto; height: 24px; padding: 0 4px;
+    background: none; border: none; box-shadow: none; font-size: 12px;
+  }
+  .felder .tagEingabe input.tagFeld:focus { box-shadow: none; }
+  /* Vorhandene Tags zum Anklicken: nur, solange man im Tag-Feld ist. */
+  .tagVorschlaege { grid-column: 1 / -1; display: none; flex-wrap: wrap; gap: .3rem; max-height: 8rem; overflow: auto; }
+  .gruppe.tagsOffen .tagVorschlaege:not([hidden]) { display: flex; }
+  button.tag.vorschlag {
+    font: inherit; font-size: 11px; padding: 1px 9px; cursor: pointer;
+    background: none; color: #a6adc8; border: 1px dashed rgba(255, 255, 255, .14);
+  }
+  button.tag.vorschlag:hover { opacity: 1; color: #64b5ff; border-color: #64b5ff; border-style: solid; }
+  .adressFach { position: relative; min-width: 0; }
+  .adressFach.mitSuche input { padding-right: 9.5rem; }
+  .suchLink {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    font-size: 11px; color: #89b4fa; text-decoration: none; white-space: nowrap;
+    padding: 3px 8px; border-radius: 6px; background: rgba(137, 180, 250, .1);
+  }
+  .suchLink:hover { background: rgba(137, 180, 250, .2); }
+  .mehrAngaben { display: none; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .gruppe.offen .mehrAngaben { display: grid; }
+  .mehrAngaben textarea { grid-column: 1 / -1; height: auto; padding: 6px 10px; resize: vertical; line-height: 1.45; }
+
+  /* Leise Knoepfe: Details, Aufteilen */
+  button.leise {
+    font: inherit; font-size: 12px; height: 30px; padding: 0 11px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+    background: transparent; color: #a6adc8; border: 1px solid rgba(255, 255, 255, .1);
+    transition: background .15s, color .15s;
+  }
+  button.leise:hover { background: rgba(255, 255, 255, .07); color: #f5f5f7; }
+  button.leise.gefuellt { color: #89b4fa; border-color: rgba(137, 180, 250, .35); }
+  .gruppe.offen button.details { background: rgba(255, 255, 255, .07); color: #f5f5f7; }
+
+  .dateiZeile { display: flex; align-items: flex-start; gap: .5rem; }
+  .dateien { display: flex; flex-wrap: wrap; gap: .35rem; flex: 1; min-width: 0; }
+  .aktionen { display: flex; gap: .35rem; flex-shrink: 0; }
+  .aktionen button.leise { height: 26px; font-size: 11px; padding: 0 9px; }
+  .datei {
+    display: inline-flex; align-items: center; gap: .45rem;
+    font-size: 12px; padding: 2px 9px 2px 2px; border-radius: 7px; cursor: grab; user-select: none;
+    background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .07);
+    max-width: 24rem; overflow: hidden; white-space: nowrap;
+  }
+  .datei .mini {
+    flex-shrink: 0; width: 30px; height: 30px; border-radius: 5px; background: #11111b;
+    display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
+    font-size: 9px; color: #6c7086; font-weight: 600;
+  }
+  .datei .mini img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .datei .name { overflow: hidden; text-overflow: ellipsis; }
+  .datei .gr { color: #7f849c; flex-shrink: 0; }
+  .datei.nebenbei { color: #7f849c; }
+  .datei:hover { border-color: rgba(255, 255, 255, .2); }
+  .datei.gewaehlt { background: rgba(10, 132, 255, .22); border-color: #0a84ff; color: #f5f5f7; }
+  .grossBild {
+    position: fixed; z-index: 30; pointer-events: none;
+    background: #11111b; border: 1px solid rgba(255, 255, 255, .15); border-radius: 10px;
+    padding: 6px; box-shadow: 0 12px 30px rgba(0, 0, 0, .6);
+    font-size: 11px; color: #a6adc8; text-align: center; max-width: 220px;
+  }
+  .grossBild img { display: block; width: 200px; height: 200px; object-fit: contain; margin-bottom: 4px; }
+  .grossBild div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grossBild .hilfe { color: #89b4fa; font-size: 10px; margin-top: 2px; }
+
+  /* Schmales Fenster: Felder untereinander */
+  @media (max-width: 900px) {
+    .felder { grid-template-columns: 1fr 1fr; }
+    .kopfZeile { flex-wrap: wrap; }
+  }
+
+  /* Ablage zum Ziehen: neue Gruppe */
+  .neuZone {
+    position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 20;
+    padding: .9rem 2rem; border-radius: 14px; border: 2px dashed #a6e3a1;
+    background: rgba(24, 24, 37, .95); color: #a6e3a1; font-weight: 600;
+    display: none;
+  }
+  body.zieht .neuZone { display: block; }
+  .neuZone.ziel { background: rgba(166, 227, 161, .2); }
+
+  /* 3D-Ansicht per Doppelklick */
+  .bild { cursor: zoom-in; }
+  .ansicht {
+    width: min(1200px, 92vw); height: min(860px, 88vh); padding: 0; box-sizing: border-box;
+    background: #11111b; color: #cdd6f4; border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .7);
+  }
+  .ansicht[open] { display: flex; flex-direction: column; }
+  .ansicht::backdrop { background: rgba(0, 0, 0, .6); backdrop-filter: blur(4px); }
+  .ansichtKopf { display: flex; align-items: center; gap: 1rem; padding: .7rem .9rem; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+  .ansichtKopf h2 { margin: 0; font-size: 15px; color: #f5f5f7; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ansichtHilfe { font-size: 11px; color: #7f849c; white-space: nowrap; }
+  .ansichtDateien { display: flex; gap: .35rem; flex-wrap: wrap; padding: .5rem .9rem; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+  .ansichtDateien[hidden] { display: none; }
+  .ansichtDateien .reiter {
+    font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; cursor: pointer;
+    background: rgba(255, 255, 255, .05); color: #a6adc8; border: 1px solid rgba(255, 255, 255, .08);
+  }
+  .ansichtDateien .reiter.an { background: rgba(10, 132, 255, .22); border-color: #0a84ff; color: #f5f5f7; }
+  .ansichtBuehne { position: relative; flex: 1; min-height: 0; }
+  .ansichtBuehne canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .blaetter {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+    width: 44px; height: 64px; border-radius: 12px; cursor: pointer;
+    font-size: 34px; line-height: 1; color: #cdd6f4;
+    background: rgba(24, 24, 37, .55); border: 1px solid rgba(255, 255, 255, .1);
+    transition: background .15s, color .15s;
+  }
+  .blaetter:hover { background: rgba(49, 50, 68, .9); color: #fff; }
+  .blaetter.links { left: 12px; }
+  .blaetter.rechts { right: 12px; }
+  .ansichtHinweis {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: .6rem 1rem; border-radius: 10px; background: rgba(24, 24, 37, .9); color: #a6adc8; font-size: 13px;
+  }
+
+  .ergebnis { max-width: 48rem; margin: 2rem auto; }
+  .ergebnis h2 { color: #f5f5f7; font-size: 1.2rem; }
+  .ergebnis ul { color: #f38ba8; font-size: 13px; }
+  [hidden] { display: none !important; }
+</style>
+<link rel="stylesheet" href="modern.css">
+</head>
+<body>
+<header>
+  <div class="kopf">
+    <a class="home">3D</a>
+    <h1 data-i18n="impTitle">Importieren</h1>
+    <span class="zaehler" id="zaehler"></span>
+  </div>
+  <div class="werkzeuge" id="werkzeuge" hidden>
+    <label class="suchfeld">
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="suche" data-i18n-ph="impSearch" placeholder="Gruppen durchsuchen …">
+    </label>
+    <select id="filter">
+      <option value="" data-i18n="impFilterAll">Alle Gruppen</option>
+      <option value="mehrere" data-i18n="impFilterMulti">Mit mehreren Dateien</option>
+      <option value="gross" data-i18n="impFilterBig">Große Gruppen prüfen</option>
+      <option value="einzeln" data-i18n="impFilterSingle">Einzelne Dateien</option>
+      <option value="ordner" data-i18n="impFilterFolder">Aus Ordnern</option>
+      <option value="an" data-i18n="impFilterOn">Werden importiert</option>
+      <option value="aus" data-i18n="impFilterOff">Nicht importieren</option>
+    </select>
+    <select id="plattformFilter"><option value="" data-i18n="libAllPlatforms">Alle Plattformen</option></select>
+    <button id="neueAusWahl" disabled data-i18n="impNewFromSelection">Gewählte Dateien → neues Modell</button>
+    <button id="zusammen" disabled data-i18n="impMergeMarked">Markierte zusammenlegen</button>
+    <button id="wahlWeg" disabled data-i18n="impClearSelection">Auswahl aufheben</button>
+    <span class="fuell"></span>
+    <button id="alleAn" data-i18n="impAllOn">Alle an</button>
+    <button id="alleAus" data-i18n="impAllOff">Alle aus</button>
+    <button id="importieren" class="wichtig" data-i18n="impStart">Importieren</button>
+  </div>
+</header>
+
+<main>
+  <p class="beta" data-i18n="impBetaNote"></p>
+  <section class="start" id="start">
+    <h2 data-i18n="impStartHeading">Ältere Modelle in die Bibliothek holen</h2>
+    <p data-i18n="impIntro"></p>
+    <p data-i18n="impIntroGroups"></p>
+    <p data-i18n="impIntroCopy"></p>
+    <p class="fehlerText" id="startFehler" hidden></p>
+    <div class="knopfzeile">
+      <button id="waehlen" class="wichtig" data-i18n="impPick">Ordner auswählen</button>
+      <button id="einstellungen" hidden data-i18n="impOpenOptions">Einstellungen öffnen</button>
+    </div>
+  </section>
+
+  <section class="fortschritt" id="fortschritt" hidden>
+    <div id="fortschrittText"></div>
+    <div class="balken"><div id="fortschrittBalken"></div></div>
+    <div id="fortschrittDetail" class="zaehler"></div>
+    <p><button id="abbrechen" data-i18n="impCancel">Abbrechen</button></p>
+  </section>
+
+  <section class="start" id="loseFrage" hidden>
+    <h2 data-i18n="impLooseHeading">Lose Dateien zusammenfassen?</h2>
+    <p id="loseZahlen"></p>
+    <div class="wahlListe">
+      <label><input type="radio" name="lose" value="auto" checked><span><b data-i18n="impLooseAuto">Automatisch</b><small data-i18n="impLooseAutoHint"></small></span></label>
+      <label><input type="radio" name="lose" value="zusammen"><span><b data-i18n="impLooseTogether">Immer zu einem Modell zusammenfassen</b><small data-i18n="impLooseTogetherHint"></small></span></label>
+      <label><input type="radio" name="lose" value="aufteilen"><span><b data-i18n="impLooseSplit">Immer nach Name und Zeit aufteilen</b><small data-i18n="impLooseSplitHint"></small></span></label>
+    </div>
+    <p class="leiseNotiz" data-i18n="impLooseNote"></p>
+    <div class="knopfzeile">
+      <button id="loseWeiter" class="wichtig" data-i18n="impContinue">Weiter</button>
+    </div>
+  </section>
+
+  <section id="pruefen" hidden>
+    <p class="hinweisZeile" id="pruefHinweis"></p>
+    <div class="liste" id="liste"></div>
+  </section>
+
+  <section class="ergebnis" id="ergebnis" hidden>
+    <h2 id="ergebnisTitel"></h2>
+    <p id="ergebnisText"></p>
+    <ul id="ergebnisFehler"></ul>
+    <div class="knopfzeile" style="display:flex;gap:.6rem">
+      <button id="zurBibliothek" class="wichtig" data-i18n="impToLibrary">Zur Bibliothek</button>
+      <button id="zurueckZurListe" data-i18n="impBackToList">Zurück zur Liste</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="ansicht" class="ansicht">
+  <div class="ansichtKopf">
+    <h2 id="ansichtTitel"></h2>
+    <span class="ansichtHilfe" data-i18n="impViewHelp">Ziehen: drehen · Rechts ziehen: verschieben · Mausrad: zoomen</span>
+    <button id="ansichtZu" class="leise" data-i18n="impViewClose">Schließen</button>
+  </div>
+  <div class="ansichtDateien" id="ansichtDateien"></div>
+  <div class="ansichtBuehne" id="ansichtBuehne">
+    <div class="ansichtHinweis" id="ansichtHinweis" hidden></div>
+    <button type="button" class="blaetter links" id="ansichtZurueck" data-i18n-title="impViewPrev" aria-label="‹">‹</button>
+    <button type="button" class="blaetter rechts" id="ansichtVor" data-i18n-title="impViewNext" aria-label="›">›</button>
+  </div>
+</dialog>
+
+<div class="neuZone" id="neuZone" data-i18n="impDropNew">Hierher ziehen: neues Modell</div>
+
+<script src="target_dir.js"></script>
+<script src="tags.js"></script>
+<script src="import_gruppen.js"></script>
+<script src="model_zip.js"></script>
+<script src="model_3mf.js"></script>
+<script src="model_view.js"></script>
+<script src="import.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

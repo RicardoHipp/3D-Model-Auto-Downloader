@@ -48,6 +48,11 @@
       transition: background .15s, border-color .15s;
     }
     .ziel .pfeil { font-size: 16px; color: #a6adc8; line-height: 1; }
+    .ziel .beta {
+      font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+      padding: 1px 6px; border-radius: 999px; margin-left: .35rem; vertical-align: 2px;
+      background: rgba(249, 226, 175, .14); color: #f9e2af;
+    }
     .ziel { transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease, background .2s ease, border-color .2s ease; }
     .ziel:hover { background: #3b3d54; border-color: #0a84ff; transform: translateY(-1px); box-shadow: 0 6px 14px -6px rgba(10, 132, 255, .45); }
     .ziel:active { transform: scale(.98); }
@@ -122,6 +127,10 @@
   </button>
   <button class="ziel" id="openOptions">
     <span id="optionenText" data-i18n="popupOptionsButton">Einstellungen</span>
+    <span class="pfeil" aria-hidden="true">›</span>
+  </button>
+  <button class="ziel" id="openImport">
+    <span><span data-i18n="popupImportButton">Ältere Modelle importieren</span> <span class="beta" data-i18n="popupBeta">Beta</span></span>
     <span class="pfeil" aria-hidden="true">›</span>
   </button>
 
