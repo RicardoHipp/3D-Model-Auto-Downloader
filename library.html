@@ -28,6 +28,30 @@
      schiebt der sie schon nach rechts und steht davor. */
   .version { margin-left: auto; font-size: 11px; color: #6c7086; }
   .sync:not([hidden]) + .version { margin-left: 0; }
+  /* Menue ganz rechts neben der Version: Einstellungen und Import. */
+  .menue { position: relative; }
+  .menue .menueKnopf {
+    box-sizing: border-box; width: 34px; height: 34px; padding: 0; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); color: #cdd6f4;
+  }
+  .menue .menueKnopf:hover, .menue .menueKnopf[aria-expanded="true"] { opacity: 1; background: rgba(255, 255, 255, .14); }
+  .menueListe {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 15rem;
+    display: flex; flex-direction: column; padding: 5px; border-radius: 12px;
+    background: rgba(30, 30, 46, .97); border: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: 0 16px 36px -10px rgba(0, 0, 0, .7);
+  }
+  .menueListe[hidden] { display: none; }
+  .menueListe .menuePunkt {
+    text-align: left; background: none; color: #cdd6f4; padding: 8px 12px; border-radius: 8px; white-space: nowrap;
+  }
+  .menueListe .menuePunkt:hover, .menueListe .menuePunkt:focus-visible { opacity: 1; background: rgba(255, 255, 255, .1); }
+  .menueListe .beta {
+    font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    padding: 1px 6px; border-radius: 999px; margin-left: .35rem; vertical-align: 1px;
+    background: rgba(249, 226, 175, .14); color: #f9e2af;
+  }
   .sync::before {
     content: ''; width: 9px; height: 9px; border-radius: 50%;
     border: 1.5px solid #6c7086; border-top-color: transparent;
@@ -330,6 +354,15 @@
     <span class="zaehler" id="zaehler"></span>
     <span class="sync" id="sync" hidden data-i18n="libSyncing">Wird aktualisiert …</span>
     <span class="version" id="version"></span>
+    <div class="menue" id="menue">
+      <button type="button" class="menueKnopf" id="menueKnopf" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="menueListe" id="menueListe" role="menu" hidden>
+        <button type="button" class="menuePunkt" role="menuitem" id="menueEinstellungen" data-i18n="popupOptionsButton">Einstellungen</button>
+        <button type="button" class="menuePunkt" role="menuitem" id="menueImport"><span data-i18n="popupImportButton">Ältere Modelle importieren</span> <span class="beta" data-i18n="popupBeta">Beta</span></button>
+      </div>
+    </div>
   </div>
   <div class="werkzeuge">
     <label class="suchfeld">

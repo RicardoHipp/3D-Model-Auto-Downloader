@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an dieser Erweiterung.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung an [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.7.1] – 2026-12-28
+
+### Hinzugefügt
+
+- **Menü in der Bibliothek.** Rechts oben neben der Versionsnummer sitzt
+  ein Knopf mit drei Strichen. Er öffnet ein kleines Menü mit
+  „Einstellungen“ und „Ältere Modelle importieren“ (Beta) – so ist beides
+  auch ohne das Popup erreichbar. Esc oder ein Klick daneben schließt es.
+
 ## [1.7.0] – 2026-12-27
 
 ### Hinzugefügt

@@ -13,6 +13,31 @@ for (const el of document.querySelectorAll('[data-i18nPh], [data-i18n-ph]')) {
   if (msg) el.placeholder = msg;
 }
 
+// Menue rechts oben: Einstellungen und Import, wie im Popup.
+{
+  const knopf = document.getElementById('menueKnopf');
+  const liste = document.getElementById('menueListe');
+  knopf.title = t('libMenu') || 'Menü';
+  knopf.setAttribute('aria-label', knopf.title);
+  const zeigen = (an) => {
+    liste.hidden = !an;
+    knopf.setAttribute('aria-expanded', String(an));
+  };
+  knopf.addEventListener('click', (e) => { e.stopPropagation(); zeigen(liste.hidden); });
+  document.addEventListener('click', (e) => { if (!liste.hidden && !liste.contains(e.target)) zeigen(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !liste.hidden) { zeigen(false); knopf.focus(); }
+  });
+  document.getElementById('menueEinstellungen').addEventListener('click', () => {
+    zeigen(false);
+    chrome.runtime.openOptionsPage();
+  });
+  document.getElementById('menueImport').addEventListener('click', () => {
+    zeigen(false);
+    chrome.tabs.create({ url: chrome.runtime.getURL('import.html') });
+  });
+}
+
 const rasterEl  = document.getElementById('raster');
 const hinweisEl = document.getElementById('hinweis');
 const sucheEl   = document.getElementById('suche');

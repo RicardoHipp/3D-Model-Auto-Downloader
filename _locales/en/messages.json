@@ -2485,5 +2485,9 @@
   "impBetaNote": {
     "message": "Beta: The import is new and not yet extensively tested. Only work from a backup copy of your collection – the import moves files in the chosen folder into the subfolder “Importiert”.",
     "description": "Import page."
+  },
+  "libMenu": {
+    "message": "Menu",
+    "description": "Library: tooltip of the menu button top right."
   }
 }

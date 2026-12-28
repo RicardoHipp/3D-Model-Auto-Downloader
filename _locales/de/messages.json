@@ -2485,5 +2485,9 @@
   "impBetaNote": {
     "message": "Beta: Der Import ist neu und noch nicht ausgiebig getestet. Arbeite nur mit einer Sicherheitskopie deiner Sammlung – der Import verschiebt Dateien im gewählten Ordner in den Unterordner „Importiert“.",
     "description": "Import page."
+  },
+  "libMenu": {
+    "message": "Menü",
+    "description": "Library: tooltip of the menu button top right."
   }
 }
