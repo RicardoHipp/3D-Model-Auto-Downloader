@@ -2489,5 +2489,157 @@
   "libMenu": {
     "message": "Menü",
     "description": "Library: tooltip of the menu button top right."
+  },
+  "libTagsNone": {
+    "message": "Ohne Tags",
+    "description": "Library: tag filter for models without any tag."
+  },
+  "libTagsNoneHint": {
+    "message": "Nur Modelle zeigen, die noch keinen Tag haben",
+    "description": "Library: tooltip of the no-tags filter."
+  },
+  "libMergeButton": {
+    "message": "Zusammenführen",
+    "description": "Library: merge the selected models into one."
+  },
+  "libMergeTitle": {
+    "message": "Modelle zusammenführen",
+    "description": "Library: title of the merge dialog."
+  },
+  "libMergeKeep": {
+    "message": "Welches Modell bleibt? Sein Name, Datum, Vorschaubild und seine Beschreibung bleiben, die Dateien der anderen kommen dazu. Die alten Ordner gehen in den Papierkorb.",
+    "description": "Library: merge dialog."
+  },
+  "libMergeCounting": {
+    "message": "Dateien werden verglichen …",
+    "description": "Library: merge dialog while files are compared."
+  },
+  "libMergeMoving": {
+    "message": "Wird verschoben … $DONE$ / $TOTAL$",
+    "description": "Library: merge progress.",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "1"
+      }
+    }
+  },
+  "libMergeFailed": {
+    "message": "Zusammenführen fehlgeschlagen: $GRUND$",
+    "description": "Library: merge error.",
+    "placeholders": {
+      "grund": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "libMergeInfoLine": {
+    "message": "Zusammengeführt aus: $NAMEN$",
+    "description": "Library: line written into info.txt after a merge.",
+    "placeholders": {
+      "namen": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "libMergeAddOne": {
+    "message": "1 Datei kommt zu „$ZIEL$“ dazu.",
+    "description": "Library: merge dialog, what will happen.",
+    "placeholders": {
+      "ziel": {
+        "content": "$1",
+        "example": "Batman"
+      }
+    }
+  },
+  "libMergeAddMany": {
+    "message": "$N$ Dateien kommen zu „$ZIEL$“ dazu.",
+    "description": "Library: merge dialog, what will happen.",
+    "placeholders": {
+      "n": {
+        "content": "$1",
+        "example": "2"
+      },
+      "ziel": {
+        "content": "$2",
+        "example": "Batman"
+      }
+    }
+  },
+  "libMergeRenamed": {
+    "message": "Davon mit Nummer im Namen, weil der Name dort schon vergeben ist: $N$",
+    "description": "Library: merge dialog, what will happen.",
+    "placeholders": {
+      "n": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "libMergeNothingNew": {
+    "message": "Nichts Neues: „$ZIEL$“ hat schon alle Dateien.",
+    "description": "Library: merge dialog, what will happen.",
+    "placeholders": {
+      "ziel": {
+        "content": "$1",
+        "example": "Batman"
+      }
+    }
+  },
+  "libMergeDupOne": {
+    "message": "1 Datei liegt dort schon mit genau gleichem Inhalt und wird nicht doppelt abgelegt.",
+    "description": "Library: merge dialog, what will happen."
+  },
+  "libMergeDupMany": {
+    "message": "$N$ Dateien liegen dort schon mit genau gleichem Inhalt und werden nicht doppelt abgelegt.",
+    "description": "Library: merge dialog, what will happen.",
+    "placeholders": {
+      "n": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "libMergeTrash": {
+    "message": "In den Papierkorb, wiederherstellbar: $NAMEN$ – mit dem, was dort übrig bleibt (info.txt, Vorschaubild, doppelte Dateien).",
+    "description": "Library: merge dialog, what will happen.",
+    "placeholders": {
+      "namen": {
+        "content": "$1",
+        "example": "Batman"
+      }
+    }
+  },
+  "libMergeRemoved": {
+    "message": "Danach leer und entfernt: $NAMEN$",
+    "description": "Library: merge dialog, what will happen.",
+    "placeholders": {
+      "namen": {
+        "content": "$1",
+        "example": "Batman"
+      }
+    }
+  },
+  "libCardHint": {
+    "message": "Klicken öffnet · Strg+Klick markiert mehrere",
+    "description": "Library: hint that Ctrl+click selects several models."
+  },
+  "libSelectMoreHint": {
+    "message": "Strg+Klick markiert weitere",
+    "description": "Library: hint that Ctrl+click selects several models."
+  },
+  "libCtrlTip": {
+    "message": "Tipp: Mit Strg+Klick markierst du mehrere Modelle – um ihnen gemeinsam Tags zu geben, sie zusammenzuführen oder in den Papierkorb zu legen.",
+    "description": "Library: hint that Ctrl+click selects several models."
+  },
+  "libCtrlTipClose": {
+    "message": "Tipp ausblenden",
+    "description": "Library: hint that Ctrl+click selects several models."
   }
 }

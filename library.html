@@ -232,6 +232,8 @@
   .tagLeiste .tag[draggable="true"] { cursor: grab; }
   /* Neu angelegt, noch an keinem Modell. */
   .tagLeiste .tag.neu { border-style: dashed; }
+  /* "Ohne Tags": kursiv, damit er nicht wie ein echter Tag wirkt. */
+  .tagLeiste .tag.ohneTags { font-style: italic; }
   /* Filter aufheben: nur da, wenn nach Tags gefiltert wird. */
   .tagAlle {
     font: inherit; font-size: 12px; padding: 2px 11px; border-radius: 999px; cursor: pointer;
@@ -266,6 +268,20 @@
   }
   .markiertBalken[hidden] { display: none; }
   .markiertBalken button { font-size: 12px; padding: 4px 10px; }
+  .markiertBalken .markiertTipp { color: #6c7086; }
+  /* Tipp zum Markieren - bis zum ersten Strg+Klick oder bis er weggeklickt wird. */
+  .strgTipp {
+    display: flex; align-items: center; gap: .6rem; margin: 0 0 1rem; padding: .55rem .6rem .55rem .9rem;
+    border-radius: 10px; font-size: 13px; color: #a6adc8;
+    background: rgba(10, 132, 255, .08); border: 1px solid rgba(10, 132, 255, .25);
+  }
+  .strgTipp[hidden] { display: none; }
+  .strgTipp span { flex: 1; }
+  .strgTipp .strgTippZu {
+    width: 24px; height: 24px; padding: 0; border-radius: 50%; line-height: 24px; flex: none;
+    background: none; color: #a6adc8; font-size: 16px;
+  }
+  .strgTipp .strgTippZu:hover { opacity: 1; background: rgba(255, 255, 255, .1); }
 
   .tagEingabe {
     display: flex; flex-wrap: wrap; gap: .35rem; align-items: center;
@@ -326,6 +342,26 @@
   .frage { max-width: 24rem; padding: 1.2rem 1.3rem 1.1rem; }
   .frage h2 { margin: 0 0 .5rem; font-size: 1rem; }
   .frage p { margin: 0; color: #a6adc8; }
+  /* Zusammenfuehren: Auswahl, welches Modell bleibt. */
+  .frage.zusammen { max-width: 30rem; width: 30rem; }
+  .zListe { display: flex; flex-direction: column; gap: .4rem; margin: .8rem 0 0; max-height: 50vh; overflow-y: auto; }
+  .zListe label {
+    display: flex; align-items: center; gap: .7rem; padding: .45rem .6rem; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03);
+  }
+  .zListe label:has(input:checked) { border-color: #0a84ff; background: rgba(10, 132, 255, .12); }
+  .zListe input { accent-color: #0a84ff; margin: 0; }
+  .zListe .zBild {
+    width: 48px; height: 48px; flex: none; border-radius: 6px; overflow: hidden; background: #11111b;
+    display: flex; align-items: center; justify-content: center; color: #45475a; font-weight: 700; font-size: 12px;
+  }
+  .zListe .zBild img { width: 100%; height: 100%; object-fit: cover; }
+  .zListe .zText { min-width: 0; display: flex; flex-direction: column; }
+  .zListe .zName { color: #cdd6f4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zListe .zMehr { color: #6c7086; font-size: 12px; }
+  .zStand { margin: .9rem 0 0; font-size: 13px; color: #a6adc8; min-height: 1.5em; }
+  .zStand ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .3rem; }
+  .zStand.fehler { color: #f38ba8; }
   .f-fuss { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.3rem; }
 
   dialog {
@@ -384,13 +420,16 @@
   <div class="markiertBalken" id="markiert" hidden>
     <span id="markiertText"></span>
     <button id="markiertTags" data-i18n="libTagsEdit">Tags bearbeiten</button>
+    <button id="markiertZusammen" hidden data-i18n="libMergeButton">Zusammenführen</button>
     <button id="markiertWieder" class="wichtig" hidden></button>
     <button id="markiertWeg" data-i18n="libSelectNone">Markierung aufheben</button>
+    <span class="markiertTipp" data-i18n="libSelectMoreHint">Strg+Klick markiert weitere</span>
   </div>
 </header>
 
 <main>
   <p class="korbnote" id="korbNote" hidden data-i18n="libTrashNote">Gelöschte Modelle liegen im Ordner _Trash_ in deinem Zielordner, bis du den Papierkorb leerst.</p>
+  <p class="strgTipp" id="strgTipp" hidden><span data-i18n="libCtrlTip">Tipp: Mit Strg+Klick markierst du mehrere Modelle.</span><button type="button" class="strgTippZu" id="strgTippZu">×</button></p>
   <div class="hinweis" id="hinweis" data-i18n="libLoading">Ordner wird gelesen …</div>
   <div class="raster" id="raster"></div>
   <section class="dateiKorb" id="dateiKorb" hidden>
@@ -408,6 +447,18 @@
   <div class="f-fuss">
     <button id="frageNein" data-i18n="libCancel">Abbrechen</button>
     <button id="frageJa" class="gefahr"></button>
+  </div>
+</dialog>
+
+<!-- Markierte Modelle zusammenfuehren: welches bleibt, was dazukommt. -->
+<dialog id="zusammenDialog" class="frage zusammen">
+  <h2 data-i18n="libMergeTitle">Modelle zusammenführen</h2>
+  <p data-i18n="libMergeKeep">Welches Modell bleibt?</p>
+  <div class="zListe" id="zusammenListe" role="radiogroup"></div>
+  <div class="zStand" id="zusammenStand"></div>
+  <div class="f-fuss">
+    <button id="zusammenNein" data-i18n="libCancel">Abbrechen</button>
+    <button id="zusammenJa" class="wichtig" data-i18n="libMergeButton">Zusammenführen</button>
   </div>
 </dialog>
 

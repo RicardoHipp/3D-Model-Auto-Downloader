@@ -4,6 +4,35 @@ Alle nennenswerten Änderungen an dieser Erweiterung.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionierung an [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.8.0] – 2026-12-28
+
+### Hinzugefügt
+
+- **Modelle zusammenführen.** Sind in der Bibliothek mindestens zwei Modelle
+  markiert, steht in der Leiste der Knopf „Zusammenführen“. Ein Fenster
+  zeigt die markierten Modelle mit Bild; man wählt, welches bleibt
+  (vorausgewählt ist das zuerst markierte). Dessen Name, Datum,
+  Vorschaubild und Beschreibung bleiben, die Dateien der anderen kommen
+  dazu, auch aus Unterordnern wie „Einzelteile“.
+  - Gleicher Name und genau gleicher Inhalt: wird nicht doppelt abgelegt.
+    Gleicher Name, anderer Inhalt: kommt mit Nummer dazu, etwa
+    „batman (2).stl“.
+  - Vorher steht in ganzen Sätzen da, was passiert: wie viele Dateien
+    dazukommen, wie viele doppelt sind und welche Ordner in den Papierkorb
+    gehen.
+  - Die Tags aller Modelle werden zusammengelegt, in die info.txt kommt
+    die Zeile „Zusammengeführt aus: …“.
+  - Die alten Ordner gehen mit info.txt, Vorschaubild und doppelten Dateien
+    in den Papierkorb und lassen sich von dort wiederherstellen; leere
+    Ordner werden entfernt.
+- **Filter „Ohne Tags“.** In der Tag-Leiste der Bibliothek steht vorn
+  „Ohne Tags“ mit der Anzahl; ein Klick zeigt nur Modelle, die noch keinen
+  Tag haben.
+- **Hinweis auf Strg+Klick.** Dass Strg+Klick mehrere Modelle markiert,
+  steht jetzt im Tooltip jeder Kachel, in der Leiste der markierten Modelle
+  und als Tipp über den Modellen. Der Tipp verschwindet nach dem ersten
+  Strg+Klick oder mit ×.
+
 ## [1.7.1] – 2026-12-28
 
 ### Hinzugefügt

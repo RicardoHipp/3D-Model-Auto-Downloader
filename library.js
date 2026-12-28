@@ -52,6 +52,9 @@ const markBalkenEl = document.getElementById('markiert');
 // Im Filter gewaehlte Tags (klein geschrieben). Mehrere: Ein Modell muss alle
 // haben.
 const gewaehlteTags = new Set();
+// Filter "Ohne Tags": nur Modelle, die noch keinen Tag tragen. Schliesst
+// die gewaehlten Tags aus - beides zugleich ergaebe immer eine leere Liste.
+let ohneTags = false;
 // Mit Strg+Klick markierte Modelle (Ordnernamen) - fuer Tags an mehreren auf
 // einmal.
 const markiert = new Set();
@@ -274,7 +277,7 @@ async function abgleichen(wurzel) {
       for (const m of nachziehen) aktualisiereKarte(m);
       if (tagsGeaendert) {
         zeichneTagLeiste();
-        if (gewaehlteTags.size || sucheEl.value.trim()) zeichne();
+        if (gewaehlteTags.size || ohneTags || sucheEl.value.trim()) zeichne();
       }
     }
   } finally {
@@ -405,7 +408,8 @@ function gefiltert() {
     (!quelle || m.quelle === quelle) &&
     (!suchbegriff || m.titel.toLowerCase().includes(suchbegriff)
       || (m.tags || []).some((tag) => tagSchluessel(tag).includes(suchbegriff))) &&
-    [...gewaehlteTags].every((g) => (m.tags || []).some((tag) => tagSchluessel(tag) === g))
+    (ohneTags ? !(m.tags || []).length
+      : [...gewaehlteTags].every((g) => (m.tags || []).some((tag) => tagSchluessel(tag) === g)))
   );
   const sortierung = sortEl.value;
   // Erst nach dem Tag im Ordnernamen - der steht auf der Karte und soll
@@ -456,8 +460,9 @@ function zeichne() {
       ? t('libDeletedOn', [formatDatum(m.geloescht)])
       : formatDatum(m.datum);
     // Strg+Klick markiert (fuer Tags an mehreren), ein normaler Klick oeffnet.
+    karte.title = t('libCardHint');
     karte.addEventListener('click', (e) => {
-      if (e.ctrlKey || e.metaKey) { schalteMarke(m.name); return; }
+      if (e.ctrlKey || e.metaKey) { strgTippWeg(); schalteMarke(m.name); return; }
       zeigeModell(m);
     });
     if (!imPapierkorb) {
@@ -583,6 +588,24 @@ function zeichneTagLeiste() {
   titel.className = 'leisteTitel';
   titel.textContent = t('libTags');
   tagLeisteEl.appendChild(titel);
+  // Erster Eintrag: alle Modelle ohne einen einzigen Tag.
+  const ohne = document.createElement('button');
+  ohne.className = 'tag ohneTags';
+  ohne.setAttribute('aria-pressed', String(ohneTags));
+  const ohneName = document.createElement('span');
+  ohneName.textContent = t('libTagsNone');
+  const ohneZahl = document.createElement('span');
+  ohneZahl.className = 'zahl';
+  ohneZahl.textContent = String(modelle.filter((m) => !(m.tags || []).length).length);
+  ohne.append(ohneName, ohneZahl);
+  ohne.title = t('libTagsNoneHint');
+  ohne.addEventListener('click', () => {
+    ohneTags = !ohneTags;
+    if (ohneTags) gewaehlteTags.clear();
+    zeichneTagLeiste();
+    zeichne();
+  });
+  tagLeisteEl.appendChild(ohne);
   const sortiert = [...zaehlung].sort((a, b) => a[0].localeCompare(b[0], 'de'));
   for (const [s, z] of sortiert) {
     const form = [...z.formen].sort((a, b) => b[1] - a[1])[0][0];
@@ -605,6 +628,7 @@ function zeichneTagLeiste() {
     });
     knopf.addEventListener('click', () => {
       if (gewaehlteTags.has(s)) gewaehlteTags.delete(s); else gewaehlteTags.add(s);
+      ohneTags = false;
       zeichneTagLeiste();
       zeichne();
     });
@@ -612,12 +636,13 @@ function zeichneTagLeiste() {
     tagLeisteEl.appendChild(knopf);
   }
   // Ist nach Tags gefiltert: mit einem Klick wieder alle Modelle zeigen.
-  if (gewaehlteTags.size) {
+  if (gewaehlteTags.size || ohneTags) {
     const alle = document.createElement('button');
     alle.className = 'tagAlle';
     alle.textContent = '× ' + t('libTagsClear');
     alle.addEventListener('click', () => {
       gewaehlteTags.clear();
+      ohneTags = false;
       zeichneTagLeiste();
       zeichne();
     });
@@ -702,11 +727,25 @@ function schalteMarke(name) {
   zeigeMarkierung();
 }
 
+// Tipp zum Markieren ueber den Modellen. Verschwindet fuer immer (in
+// diesem Browser), sobald jemand Strg+Klick benutzt oder ihn wegklickt.
+const STRG_TIPP_KEY = 'strgTippGesehen';
+const strgTippEl = document.getElementById('strgTipp');
+const strgTippGesehen = () => { try { return !!localStorage.getItem(STRG_TIPP_KEY); } catch { return false; } };
+function strgTippWeg() {
+  try { localStorage.setItem(STRG_TIPP_KEY, '1'); } catch { /* nur Bequemlichkeit */ }
+  strgTippEl.hidden = true;
+}
+document.getElementById('strgTippZu').title = t('libCtrlTipClose');
+document.getElementById('strgTippZu').addEventListener('click', strgTippWeg);
+
 function zeigeMarkierung() {
+  strgTippEl.hidden = imPapierkorb || modelle.length < 2 || strgTippGesehen();
   markBalkenEl.hidden = !markiert.size;
   document.getElementById('markiertText').textContent = t('libSelected', [String(markiert.size)]);
   // Im Papierkorb: wiederherstellen statt Tags.
   document.getElementById('markiertTags').hidden = imPapierkorb;
+  document.getElementById('markiertZusammen').hidden = imPapierkorb || markiert.size < 2;
   const wieder = document.getElementById('markiertWieder');
   wieder.hidden = !imPapierkorb;
   wieder.textContent = t('libRestoreSelected', [String(markiert.size)]);
@@ -805,7 +844,7 @@ function bearbeiteTags(name) {
 
   tagDialogEl.addEventListener('close', () => {
     // Filter oder Suche koennten jetzt andere Treffer ergeben.
-    if (geaendert && (gewaehlteTags.size || sucheEl.value.trim())) zeichne();
+    if (geaendert && (gewaehlteTags.size || ohneTags || sucheEl.value.trim())) zeichne();
   }, { once: true });
   tagDialogEl.showModal();
   eingabe.feld().focus();
@@ -1012,6 +1051,250 @@ async function loescheMarkierte() {
     }
   }
 }
+
+// --- Zusammenfuehren -----------------------------------------------------------
+//
+// Markierte Modelle zu einem machen. Das gewaehlte bleibt mit Namen, Datum,
+// Vorschaubild und Beschreibung; die Dateien der anderen wandern hinein, in
+// dieselben Unterordner. Gleicher Name und gleicher Inhalt: doppelt, bleibt
+// zurueck. Gleicher Name, anderer Inhalt: kommt mit Nummer dazu. Was
+// zurueckbleibt (info.txt, Vorschaubild, Doppelte), geht mit dem alten Ordner
+// in den Papierkorb - verloren geht dabei nichts.
+const zDialogEl = document.getElementById('zusammenDialog');
+const zListeEl = document.getElementById('zusammenListe');
+const zStandEl = document.getElementById('zusammenStand');
+const zJaEl = document.getElementById('zusammenJa');
+const zNeinEl = document.getElementById('zusammenNein');
+
+// Groessere Dateien werden nicht verglichen, sondern gelten als verschieden -
+// sie ganz in den Speicher zu lesen, waere zu viel. Sie kommen dann mit
+// Nummer dazu; verloren geht nichts.
+const VERGLEICH_BIS = 512 * 1048576;
+
+// Alle Dateien eines Ordners samt Unterordnern: [{ pfad: [Ordner...], name, handle }]
+async function dateienVon(ordner, pfad = []) {
+  const raus = [];
+  for await (const [name, eintrag] of ordner.entries()) {
+    if (eintrag.kind === 'directory') raus.push(...await dateienVon(eintrag, [...pfad, name]));
+    else raus.push({ pfad, name, handle: eintrag });
+  }
+  return raus;
+}
+
+// Bleibt beim alten Ordner: seine info.txt und sein Vorschaubild.
+const bleibtZurueck = (d) => !d.pfad.length && (d.name === 'info.txt' || BILD_NAMEN.includes(d.name.toLowerCase()));
+
+async function pruefsumme(datei) {
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', await datei.arrayBuffer()))]
+    .map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function gleicherInhalt(a, b) {
+  const [fa, fb] = await Promise.all([a.getFile(), b.getFile()]);
+  if (fa.size !== fb.size || fa.size > VERGLEICH_BIS) return false;
+  return (await pruefsumme(fa)) === (await pruefsumme(fb));
+}
+
+// Was passieren wuerde, je Datei der anderen Modelle: 'neu', 'nummer'
+// (Name schon vergeben, anderer Inhalt), 'doppelt' oder 'bleibt' (info.txt
+// und Vorschaubild). Haben zwei der anderen dieselbe Datei, ist die zweite
+// gegenueber der ersten doppelt.
+async function planeZusammen(ziel, andere) {
+  const plan = [];
+  const schluessel = (pfad, name) => [...pfad, name].join('/').toLocaleLowerCase();
+  const vorhanden = new Map();
+  for (const d of await dateienVon(ziel.handle)) vorhanden.set(schluessel(d.pfad, d.name), [d.handle]);
+  for (const m of andere) {
+    for (const d of await dateienVon(m.handle)) {
+      if (bleibtZurueck(d)) { plan.push({ modell: m, ...d, wie: 'bleibt' }); continue; }
+      const k = schluessel(d.pfad, d.name);
+      const gleichNamig = vorhanden.get(k) || [];
+      let doppelt = false;
+      for (const h of gleichNamig) if (await gleicherInhalt(h, d.handle)) { doppelt = true; break; }
+      plan.push({ modell: m, ...d, wie: doppelt ? 'doppelt' : gleichNamig.length ? 'nummer' : 'neu' });
+      if (!doppelt) vorhanden.set(k, [...gleichNamig, d.handle]);
+    }
+  }
+  return plan;
+}
+
+async function fuehreZusammen(ziel, andere, plan, melde) {
+  const wurzel = await getTargetDir();
+  const verschieben = plan.filter((p) => p.wie === 'neu' || p.wie === 'nummer');
+  let fertig = 0;
+  melde(0, verschieben.length);
+  for (const p of verschieben) {
+    let nach = ziel.handle, von = p.modell.handle;
+    for (const teil of p.pfad) {
+      nach = await ordnerAnlegen(nach, teil);
+      von = await von.getDirectoryHandle(teil);
+    }
+    await verschiebeDatei(p.handle, von, p.name, nach, await freieDatei(nach, p.name));
+    melde(++fertig, verschieben.length);
+  }
+
+  // Tags aller Modelle, dazu ein Vermerk, woraus es entstanden ist.
+  const tags = tagsEinmalig([ziel, ...andere].flatMap((m) => m.tags || []));
+  const alt = await liesInfo(ziel.handle);
+  let text = alt == null ? infoMitTags(null, tags, ziel.titel) : (infoMitTags(alt, tags, ziel.titel) ?? alt);
+  text = text.replace(/(\r?\n)+$/, '') + '\r\n\r\n'
+    + t('libMergeInfoLine', [andere.map((m) => m.titel).join(', ')]) + '\r\n';
+  await schreibeInhalt(ziel.handle, 'info.txt', text);
+  ziel.tags = tags;
+  ziel.infoZeit = (await (await ziel.handle.getFileHandle('info.txt')).getFile()).lastModified;
+
+  // Alte Ordner: leer weg, sonst (info.txt, Bild, Doppelte) in den Papierkorb.
+  for (const m of andere) {
+    if ((await dateienVon(m.handle)).length) await modellInPapierkorb(wurzel, m.name);
+    else await wurzel.removeEntry(m.name, { recursive: true });
+  }
+  ziel.zeit = await zeitVon(ziel.handle);
+}
+
+function zusammenfuehren() {
+  const ziele = zieleVon(null);
+  if (ziele.length < 2) return;
+  // Vorausgewaehlt: das zuerst markierte (ein Set behaelt die Reihenfolge).
+  let wahl = ziele[0];
+  let plan = null, nummer = 0, laeuft = false;
+
+  zListeEl.textContent = '';
+  const knoepfe = [];
+  for (const m of ziele) {
+    const zeile = document.createElement('label');
+    const knopf = document.createElement('input');
+    knopf.type = 'radio';
+    knopf.name = 'zBleibt';
+    knopf.checked = m === wahl;
+    knopf.addEventListener('change', () => { wahl = m; rechne(); });
+    knoepfe.push(knopf);
+    const bild = document.createElement('span');
+    bild.className = 'zBild';
+    if (m.bild) {
+      const url = URL.createObjectURL(m.bild);
+      bildUrls.push(url);
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = '';
+      bild.appendChild(img);
+    } else {
+      bild.textContent = '3D';
+    }
+    const text = document.createElement('span');
+    text.className = 'zText';
+    const name = document.createElement('span');
+    name.className = 'zName';
+    name.textContent = m.titel;
+    name.title = m.name;
+    const mehr = document.createElement('span');
+    mehr.className = 'zMehr';
+    mehr.textContent = [formatDatum(m.datum), m.quelle].filter(Boolean).join(' · ');
+    text.append(name, mehr);
+    zeile.append(knopf, bild, text);
+    zListeEl.appendChild(zeile);
+  }
+
+  // Was passieren wird, in ganzen Saetzen statt nur Zahlen.
+  const zeigePlan = (p) => {
+    const zahl = (wie) => p.filter((x) => x.wie === wie).length;
+    const dazu = zahl('neu') + zahl('nummer');
+    const doppelt = zahl('doppelt');
+    const ziel = wahl.titel;
+    const saetze = [];
+    if (dazu) {
+      saetze.push(dazu === 1 ? t('libMergeAddOne', [ziel]) : t('libMergeAddMany', [String(dazu), ziel]));
+      if (zahl('nummer')) saetze.push(t('libMergeRenamed', [String(zahl('nummer'))]));
+    } else {
+      saetze.push(t('libMergeNothingNew', [ziel]));
+    }
+    if (doppelt) saetze.push(doppelt === 1 ? t('libMergeDupOne') : t('libMergeDupMany', [String(doppelt)]));
+    // Ordner, in denen etwas zurueckbleibt, gehen in den Papierkorb;
+    // die anderen sind danach leer und werden entfernt.
+    const andere = ziele.filter((m) => m !== wahl);
+    const mitRest = new Set(p.filter((x) => x.wie === 'doppelt' || x.wie === 'bleibt').map((x) => x.modell));
+    const liste = (ms) => ms.map((m) => '„' + m.titel + '“').join(', ');
+    const inKorb = andere.filter((m) => mitRest.has(m));
+    const leer = andere.filter((m) => !mitRest.has(m));
+    if (inKorb.length) saetze.push(t('libMergeTrash', [liste(inKorb)]));
+    if (leer.length) saetze.push(t('libMergeRemoved', [liste(leer)]));
+    zStandEl.textContent = '';
+    const ul = document.createElement('ul');
+    for (const satz of saetze) {
+      const li = document.createElement('li');
+      li.textContent = satz;
+      ul.appendChild(li);
+    }
+    zStandEl.appendChild(ul);
+  };
+
+  const zeigeFehler = (err) => {
+    zStandEl.textContent = t('libMergeFailed', [err.message]);
+    zStandEl.classList.add('fehler');
+  };
+
+  const rechne = async () => {
+    const nr = ++nummer;
+    plan = null;
+    zJaEl.disabled = true;
+    zStandEl.classList.remove('fehler');
+    zStandEl.textContent = t('libMergeCounting');
+    try {
+      const wurzel = await getTargetDir();
+      for (const m of ziele) if (!m.handle) m.handle = await wurzel.getDirectoryHandle(m.name);
+      const p = await planeZusammen(wahl, ziele.filter((m) => m !== wahl));
+      if (nr !== nummer) return;
+      plan = p;
+      zeigePlan(p);
+      zJaEl.disabled = false;
+    } catch (err) {
+      if (nr === nummer) zeigeFehler(err);
+    }
+  };
+
+  zNeinEl.onclick = () => zDialogEl.close();
+  // Waehrend verschoben wird, schliesst Esc das Fenster nicht.
+  zDialogEl.oncancel = (e) => { if (laeuft) e.preventDefault(); };
+  zJaEl.onclick = async () => {
+    if (!plan) return;
+    laeuft = true;
+    zJaEl.disabled = zNeinEl.disabled = true;
+    for (const k of knoepfe) k.disabled = true;
+    const ziel = wahl;
+    const andere = ziele.filter((m) => m !== ziel);
+    let geklappt = false;
+    try {
+      await fuehreZusammen(ziel, andere, plan, (fertig, gesamt) => {
+        zStandEl.textContent = t('libMergeMoving', [String(fertig), String(gesamt)]);
+      });
+      geklappt = true;
+    } catch (err) {
+      zeigeFehler(err);
+    } finally {
+      laeuft = false;
+      zNeinEl.disabled = false;
+    }
+    if (geklappt) {
+      const weg = andere.map((m) => m.name);
+      modelle = modelle.filter((m) => !weg.includes(m.name));
+      markiert.clear();
+      await bibSchreibe([eintrag(ziel)], weg);
+      zDialogEl.close();
+      zeichneTagLeiste();
+      zeichne();
+    } else {
+      // Halb fertig: den Stand von der Platte neu einlesen.
+      markiert.clear();
+      await abgleichen(await getTargetDir());
+      zeichne();
+    }
+  };
+
+  zDialogEl.showModal();
+  zNeinEl.focus();
+  rechne();
+}
+
+document.getElementById('markiertZusammen').addEventListener('click', zusammenfuehren);
 
 // Text fuer den Knopf beim Verschieben: Dateien des laufenden Modells, und
 // bei mehreren Modellen davor, das wievielte es ist.
